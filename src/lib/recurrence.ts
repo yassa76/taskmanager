@@ -44,6 +44,7 @@ export async function spawnNextSubtask(subtaskId: string, actorId: string | null
         ownerId: sub.ownerId,
         taskId: sub.taskId,
         createdById: sub.createdById,
+        contactId: (sub as any).contactId ?? null,
         recurrence: sub.recurrence,
         recurrenceEndDate: sub.recurrenceEndDate,
         recurrenceSourceId: sub.id

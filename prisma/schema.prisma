@@ -78,6 +78,7 @@ model User {
   createdTasks    Task[]    @relation("TaskCreatedBy")
   createdSubtasks Subtask[] @relation("SubtaskCreatedBy")
   createdClients  Client[]  @relation("ClientCreatedBy")
+  createdContacts Contact[] @relation("ContactCreatedBy")
 
   activityLogs ActivityLog[]
 
@@ -111,9 +112,46 @@ model Client {
   owner       User?     @relation("ClientOwner", fields: [ownerId], references: [id])
   projects    Project[]
   tasks       Task[]    @relation("ClientTasks")
+  contacts    Contact[]
   createdById String?
   createdBy   User?     @relation("ClientCreatedBy", fields: [createdById], references: [id])
   createdAt   DateTime  @default(now())
+}
+
+// Ruoli che un contatto puo' avere nell'azienda cliente (elenco configurabile dagli amministratori).
+model ContactRole {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  position  Int       @default(0)
+  createdAt DateTime  @default(now())
+  contacts  Contact[]
+}
+
+// Persona che lavora per un cliente.
+model Contact {
+  id          String       @id @default(cuid())
+  firstName   String
+  lastName    String
+  email       String?
+  phone       String?
+  taxCode     String?      // codice fiscale (facoltativo, formato validato)
+  address     String?
+  country     String?
+  province    String?
+  city        String?
+  isPrimary   Boolean      @default(false) // al massimo uno per cliente
+  roleId      String?
+  role        ContactRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  clientId    String
+  client      Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  createdById String?
+  createdBy   User?        @relation("ContactCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  tasks       Task[]       @relation("TaskContact")
+  subtasks    Subtask[]    @relation("SubtaskContact")
+
+  @@index([clientId])
 }
 
 model Project {
@@ -139,6 +177,8 @@ model Task {
   client         Client?   @relation("ClientTasks", fields: [clientId], references: [id])
   projectId      String?
   project        Project?  @relation(fields: [projectId], references: [id])
+  contactId      String?
+  contact        Contact?  @relation("TaskContact", fields: [contactId], references: [id], onDelete: SetNull)
   closedManually Boolean   @default(false)
   statusOverride String?
   createdById String?
@@ -161,6 +201,8 @@ model Subtask {
   owner       User      @relation("SubtaskOwner", fields: [ownerId], references: [id])
   taskId      String
   task        Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  contactId   String?
+  contact     Contact?  @relation("SubtaskContact", fields: [contactId], references: [id], onDelete: SetNull)
   createdById String?
   createdBy   User?     @relation("SubtaskCreatedBy", fields: [createdById], references: [id])
   createdAt   DateTime  @default(now())
@@ -272,6 +314,7 @@ model OrgRole {
   children         OrgRole[] @relation("OrgRoleTree")
   taskVisibility   String    @default("own_and_below") // own | own_and_below | all
   clientVisibility String    @default("all") // all | related (solo clienti dove ho dei task)
+  contactVisibility String   @default("parent") // parent (come il cliente) | all | mine (creati da me)
   createdAt        DateTime  @default(now())
   users            User[]
 }

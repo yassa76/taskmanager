@@ -7,6 +7,7 @@ import { deriveTaskStatus } from '@/lib/taskStatus'
 import { canEditRecord, canDeleteRecord } from '@/lib/permissions'
 import { logActivity } from '@/lib/activityLog'
 import { notifyUser, actorName, assignedMessage, deadlineChangedMessage } from '@/lib/notify'
+import { resolveContactId } from '@/lib/contacts'
 import type { TaskDTO } from '@/types'
 
 function toTaskDTO(task: any, vis?: Visibility): TaskDTO {
@@ -27,6 +28,8 @@ function toTaskDTO(task: any, vis?: Visibility): TaskDTO {
     clientName: task.client?.name ?? null,
     projectName: task.project?.name ?? null,
     projectId: task.projectId,
+    contactId: task.contactId ?? null,
+    contactName: task.contact ? `${task.contact.firstName} ${task.contact.lastName}` : null,
     closedManually: task.closedManually,
     statusOverride: task.statusOverride,
     status: derived.status,
@@ -43,6 +46,8 @@ function toTaskDTO(task: any, vis?: Visibility): TaskDTO {
       owner: { id: s.owner.id, name: s.owner.name, email: s.owner.email },
       createdBy: s.createdBy ? { id: s.createdBy.id, name: s.createdBy.name, email: s.createdBy.email } : null,
       taskId: s.taskId,
+      contactId: s.contactId ?? null,
+      contactName: s.contact ? `${s.contact.firstName} ${s.contact.lastName}` : null,
       recurrence: s.recurrence ?? null,
       recurrenceEndDate: s.recurrenceEndDate ? s.recurrenceEndDate.toISOString() : null,
       recurrenceSourceId: s.recurrenceSourceId ?? null,
@@ -66,7 +71,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
       createdBy: true,
       client: true,
       project: true,
-      subtasks: { include: { owner: true, createdBy: true }, orderBy: { createdAt: 'asc' } }
+      contact: { select: { id: true, firstName: true, lastName: true } },
+      subtasks: { include: { owner: true, createdBy: true, contact: { select: { id: true, firstName: true, lastName: true } } }, orderBy: { createdAt: 'asc' } }
     }
   })
   if (!task || !(await canSeeTask(vis, params.id))) return NextResponse.json({ error: 'Task non trovato' }, { status: 404 })
@@ -85,7 +91,23 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 
   const body = await req.json()
-  const { title, description, startDate, endDate, ownerId, clientId, projectId, status } = body
+  const { title, description, startDate, endDate, ownerId, clientId, projectId, status, contactId } = body
+
+  // contatto: se cambia il cliente senza indicare il contatto, il vecchio non e' piu' valido e si toglie
+  const effectiveClientId = clientId !== undefined ? clientId || null : existing.clientId
+  let nextContactId: string | null | undefined = undefined
+  if (contactId !== undefined) {
+    const r = await resolveContactId(await getVisibility(session), contactId, effectiveClientId)
+    if (r.error) return NextResponse.json({ error: r.error }, { status: 400 })
+    nextContactId = r.id
+  } else if (clientId !== undefined && (clientId || null) !== existing.clientId) {
+    nextContactId = null
+  }
+
+  // cambiando cliente, i contatti dei sub-task di quel task non sono piu' validi
+  if (clientId !== undefined && (clientId || null) !== existing.clientId) {
+    await prisma.subtask.updateMany({ where: { taskId: params.id }, data: { contactId: null } })
+  }
 
   const task = await prisma.task.update({
     where: { id: params.id },
@@ -97,6 +119,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       ...(ownerId !== undefined ? { ownerId } : {}),
       ...(clientId !== undefined ? { clientId: clientId || null } : {}),
       ...(projectId !== undefined ? { projectId: projectId || null } : {}),
+      ...(nextContactId !== undefined ? { contactId: nextContactId } : {}),
       // status: 'auto' (o vuoto) rimuove il forzaggio manuale e torna alla
       // derivazione automatica in base ai sotto-task.
       ...(status !== undefined ? { statusOverride: status && status !== 'auto' ? status : null } : {})
@@ -106,7 +129,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       createdBy: true,
       client: true,
       project: true,
-      subtasks: { include: { owner: true, createdBy: true }, orderBy: { createdAt: 'asc' } }
+      contact: { select: { id: true, firstName: true, lastName: true } },
+      subtasks: { include: { owner: true, createdBy: true, contact: { select: { id: true, firstName: true, lastName: true } } }, orderBy: { createdAt: 'asc' } }
     }
   })
 

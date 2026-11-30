@@ -7,6 +7,7 @@ import { useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { scopeIn } from '@/lib/permissionsShared'
 import CountriesSettings from './CountriesSettings'
+import ContactRolesSettings from './ContactRolesSettings'
 import ActivityLogSettings from './ActivityLogSettings'
 import AccessLogSettings from './AccessLogSettings'
 import RolesSettings from './RolesSettings'
@@ -199,6 +200,7 @@ function GeocodeSettingsPanel() {
 const ALL_TABS = [
   { id: 'profili', label: 'Profili e permessi', perm: 'profiles' as const, render: () => <RolesSettings /> },
   { id: 'ruoli', label: 'Ruoli e visibilità', perm: 'orgroles' as const, render: () => <OrgRolesSettings /> },
+  { id: 'ruoli-contatti', label: 'Ruoli dei contatti', perm: 'contactroles' as const, render: () => <ContactRolesSettings /> },
   { id: 'paesi', perm: 'countries' as const, label: 'Paesi dei clienti', render: () => <CountriesSettings /> },
   { id: 'indirizzi', perm: 'geocode' as const, label: 'Verifica indirizzi', render: () => <GeocodeSettingsPanel /> },
   { id: 'registro', perm: 'activitylog' as const, label: 'Registro modifiche', render: () => <ActivityLogSettings /> },

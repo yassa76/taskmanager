@@ -11,6 +11,7 @@ import type { SubtaskDetailDTO } from '@/types'
 import { syncTaskFromSubtask } from '@/lib/taskSync'
 import { isRecurrence } from '@/lib/recurrenceShared'
 import { spawnNextSubtask } from '@/lib/recurrence'
+import { resolveContactId } from '@/lib/contacts'
 
 // Puo' modificare/eliminare un sub-task secondo il ruolo: "Tutti" sempre; "Solo i miei" se e' owner del sub-task,
 // owner del task padre oppure chi lo ha creato; "No" mai.
@@ -42,6 +43,8 @@ function toSubtaskDetailDTO(subtask: any): SubtaskDetailDTO {
       ? { id: subtask.createdBy.id, name: subtask.createdBy.name, email: subtask.createdBy.email }
       : null,
     taskId: subtask.taskId,
+    contactId: subtask.contactId ?? null,
+    contactName: subtask.contact ? `${subtask.contact.firstName} ${subtask.contact.lastName}` : null,
     recurrence: subtask.recurrence ?? null,
     recurrenceEndDate: subtask.recurrenceEndDate ? subtask.recurrenceEndDate.toISOString() : null,
     recurrenceSourceId: subtask.recurrenceSourceId ?? null,
@@ -63,7 +66,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
 
   const subtask = await prisma.subtask.findUnique({
     where: { id: params.id },
-    include: { owner: true, createdBy: true, recurrenceNext: { select: { id: true } }, task: { include: { client: true } } }
+    include: { owner: true, createdBy: true, contact: { select: { id: true, firstName: true, lastName: true } }, recurrenceNext: { select: { id: true } }, task: { include: { client: true } } }
   })
   if (!subtask || !(await canSeeSubtaskById(await getVisibility(session), params.id))) return NextResponse.json({ error: 'Sub-task non trovato' }, { status: 404 })
 
@@ -84,7 +87,14 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 
   const body = await req.json()
-  const { title, description, status, ownerId, startDate, endDate, closedAt, recurrence, recurrenceEndDate } = body
+  const { title, description, status, ownerId, startDate, endDate, closedAt, recurrence, recurrenceEndDate, contactId } = body
+
+  let nextContactId: string | null | undefined = undefined
+  if (contactId !== undefined) {
+    const r = await resolveContactId(await getVisibility(session), contactId, existing.task.clientId)
+    if (r.error) return NextResponse.json({ error: r.error }, { status: 400 })
+    nextContactId = r.id
+  }
 
   // Ricorrenza: '' / null = sub-task singolo. Serve una data di scadenza da cui ripartire.
   if (recurrence && !isRecurrence(recurrence)) {
@@ -102,6 +112,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       ...(description !== undefined ? { description: description || null } : {}),
       ...(status !== undefined ? { status } : {}),
       ...(ownerId !== undefined ? { ownerId } : {}),
+      ...(nextContactId !== undefined ? { contactId: nextContactId } : {}),
       ...(startDate !== undefined ? { startDate: startDate ? new Date(startDate) : new Date() } : {}),
       ...(endDate !== undefined ? { endDate: endDate ? new Date(endDate) : null } : {}),
       ...(closedAt !== undefined ? { closedAt: closedAt ? new Date(closedAt) : null } : {}),
@@ -112,7 +123,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
           }
         : {})
     },
-    include: { owner: true, createdBy: true, recurrenceNext: { select: { id: true } }, task: { include: { subtasks: true, client: true } } }
+    include: { owner: true, createdBy: true, contact: { select: { id: true, firstName: true, lastName: true } }, recurrenceNext: { select: { id: true } }, task: { include: { subtasks: true, client: true } } }
   })
 
   const actorId = (session.user as any).id

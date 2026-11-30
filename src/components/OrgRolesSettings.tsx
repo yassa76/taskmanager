@@ -6,8 +6,10 @@ import { useCan } from '@/lib/useCan'
 import clsx from 'clsx'
 import {
   CLIENT_VISIBILITY_LABELS,
+  CONTACT_VISIBILITY_LABELS,
   TASK_VISIBILITY_LABELS,
   type ClientVisibility,
+  type ContactVisibility,
   type TaskVisibility
 } from '@/lib/visibilityShared'
 import { clearOrgRolesCache, orderTree, type OrgRoleOption } from '@/lib/useOrgRoles'
@@ -25,6 +27,7 @@ export default function OrgRolesSettings() {
   const [parentId, setParentId] = useState('')
   const [taskVis, setTaskVis] = useState<TaskVisibility>('own_and_below')
   const [clientVis, setClientVis] = useState<ClientVisibility>('all')
+  const [contactVis, setContactVis] = useState<ContactVisibility>('parent')
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -57,6 +60,7 @@ export default function OrgRolesSettings() {
     setParentId(sel.parentId ?? '')
     setTaskVis(sel.taskVisibility as TaskVisibility)
     setClientVis(sel.clientVisibility as ClientVisibility)
+    setContactVis((sel.contactVisibility as ContactVisibility) || 'parent')
     setDirty(false)
     setSaved(false)
   }, [sel?.id, roles]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -98,7 +102,8 @@ export default function OrgRolesSettings() {
       description,
       parentId: parentId || null,
       taskVisibility: taskVis,
-      clientVisibility: clientVis
+      clientVisibility: clientVis,
+      contactVisibility: contactVis
     })
     setSaving(false)
     if (d) {
@@ -286,6 +291,23 @@ export default function OrgRolesSettings() {
                   {(Object.keys(CLIENT_VISIBILITY_LABELS) as ClientVisibility[]).map((k) => (
                     <option key={k} value={k}>
                       {CLIENT_VISIBILITY_LABELS[k]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-xs font-medium text-slate-500">
+                Contatti visibili
+                <select
+                  value={contactVis}
+                  onChange={(e) => {
+                    setContactVis(e.target.value as ContactVisibility)
+                    mark()
+                  }}
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 mt-1 text-sm text-slate-800 bg-white"
+                >
+                  {(Object.keys(CONTACT_VISIBILITY_LABELS) as ContactVisibility[]).map((k) => (
+                    <option key={k} value={k}>
+                      {CONTACT_VISIBILITY_LABELS[k]}
                     </option>
                   ))}
                 </select>

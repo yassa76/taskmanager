@@ -2,7 +2,8 @@ import type { Prisma } from '@prisma/client'
 import { prisma } from './prisma'
 import { descendantIds } from './orgRoles'
 import { getRole, getUserId } from './permissions'
-import type { ClientVisibility, TaskVisibility } from './visibilityShared'
+import type { ClientVisibility, ContactVisibility, TaskVisibility } from './visibilityShared'
+import { isContactVisibility } from './visibilityShared'
 import type { ViewScope } from './scopesShared'
 
 // Visibilita' dei record in base al ruolo aziendale (gerarchia) della persona.
@@ -14,6 +15,7 @@ export interface Visibility {
   all: boolean // vede tutti i task
   ownerIds: string[] // proprietari i cui record sono visibili (se !all)
   clientAll: boolean // vede tutti i clienti
+  contactMode: ContactVisibility // contatti: come il cliente | tutti | creati da me
   teamIds: string[] // io + le persone dei ruoli sottostanti (per la vista "Del mio team")
 }
 
@@ -27,7 +29,7 @@ export function clearVisibilityCache() {
 export async function getVisibility(session: any): Promise<Visibility> {
   const userId = getUserId(session)
   const isAdminUser = getRole(session) === 'admin'
-  const everything: Visibility = { userId, all: true, ownerIds: [], clientAll: true, teamIds: [userId] }
+  const everything: Visibility = { userId, all: true, ownerIds: [], clientAll: true, contactMode: 'all', teamIds: [userId] }
   if (!userId) return everything
 
   const hit = cache.get(userId)
@@ -37,7 +39,7 @@ export async function getVisibility(session: any): Promise<Visibility> {
   try {
     const user = await prisma.user.findUnique({ where: { id: userId }, select: { orgRoleId: true } })
     let teamIds: string[] = [userId]
-    let mine: { id: string; taskVisibility: string; clientVisibility: string } | undefined
+    let mine: { id: string; taskVisibility: string; clientVisibility: string; contactVisibility: string } | undefined
     // l'admin vede tutto: per lui "il team" e' "tutti", quindi non serve calcolare la gerarchia
     if (user?.orgRoleId && !isAdminUser) {
       const roles = await prisma.orgRole.findMany()
@@ -56,7 +58,8 @@ export async function getVisibility(session: any): Promise<Visibility> {
       const taskMode = mine.taskVisibility as TaskVisibility
       const clientMode = mine.clientVisibility as ClientVisibility
       const ownerIds = taskMode === 'own_and_below' ? teamIds : [userId]
-      v = { userId, all: taskMode === 'all', ownerIds, clientAll: clientMode === 'all', teamIds }
+      const contactMode = isContactVisibility(mine.contactVisibility) ? mine.contactVisibility : 'parent'
+      v = { userId, all: taskMode === 'all', ownerIds, clientAll: clientMode === 'all', contactMode, teamIds }
     } else {
       v = { ...everything, teamIds }
     }
@@ -110,6 +113,19 @@ export function clientWhere(v: Visibility): Prisma.ClientWhereInput {
   return {
     OR: [{ ownerId: { in: v.ownerIds } }, { createdById: v.userId }, { tasks: { some: taskWhere(v) } }]
   }
+}
+
+// Contatti: la modalita' del ruolo decide. "parent" = si vede il contatto se si vede il suo cliente; "all" = tutti, senza filtri;
+// "mine" = solo quelli creati dalla persona.
+export function contactWhere(v: Visibility): Prisma.ContactWhereInput {
+  if (v.contactMode === 'all') return {}
+  if (v.contactMode === 'mine') return { createdById: v.userId }
+  return { client: clientWhere(v) }
+}
+
+export async function canSeeContact(v: Visibility, contactId: string): Promise<boolean> {
+  if (v.contactMode === 'all') return true
+  return !!(await prisma.contact.findFirst({ where: { id: contactId, ...contactWhere(v) }, select: { id: true } }))
 }
 
 export async function canSeeTask(v: Visibility, taskId: string): Promise<boolean> {

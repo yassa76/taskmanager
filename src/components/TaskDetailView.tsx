@@ -1,5 +1,6 @@
 'use client'
 
+import ContactSelect from './ContactSelect'
 import { formatNumber } from '@/lib/formatNumber'
 import { CheckboxIcon, ArrowLeftIcon, ArrowRightIcon, RefreshIcon, EditIcon, DeleteIcon, IconSelectWrap, UserIcon, CalendarIcon, RepeatIcon, PlayIcon, CheckIcon, SubArrowIcon, WarningIcon } from './icons'
 import { useEffect, useState, useCallback } from 'react'
@@ -46,6 +47,8 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
   const [subEndDate, setSubEndDate] = useState('')
   const [subClosedAt, setSubClosedAt] = useState('')
   const [subRecurrence, setSubRecurrence] = useState('')
+  const [subContactId, setSubContactId] = useState('')
+  const [newSubContactId, setNewSubContactId] = useState('')
   const [subRecurrenceEnd, setSubRecurrenceEnd] = useState('')
   const [newSubRecurrence, setNewSubRecurrence] = useState('')
   const [newSubRecurrenceEnd, setNewSubRecurrenceEnd] = useState('')
@@ -107,6 +110,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
     setSubEndDate(s.endDate ? s.endDate.slice(0, 10) : '')
     setSubClosedAt(s.closedAt ? s.closedAt.slice(0, 10) : '')
     setSubRecurrence(s.recurrence || '')
+    setSubContactId(s.contactId || '')
     setSubRecurrenceEnd(s.recurrenceEndDate ? s.recurrenceEndDate.slice(0, 10) : '')
   }
 
@@ -124,6 +128,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
         startDate: subStartDate || null,
         endDate: subEndDate || null,
         closedAt: subClosedAt || null,
+        contactId: subContactId || null,
         recurrence: subRecurrence || '',
         recurrenceEndDate: subRecurrence && subRecurrenceEnd ? subRecurrenceEnd : null
       })
@@ -151,6 +156,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
         title: newSubtaskTitle.trim(),
         ownerId: newSubtaskOwnerId,
         endDate: newSubtaskEndDate,
+        contactId: newSubContactId || null,
         recurrence: newSubRecurrence || '',
         recurrenceEndDate: newSubRecurrence && newSubRecurrenceEnd ? newSubRecurrenceEnd : null
       })
@@ -158,6 +164,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
     setNewSubtaskTitle('')
     setNewSubtaskEndDate('')
     setNewSubRecurrence('')
+    setNewSubContactId('')
     setNewSubRecurrenceEnd('')
     setSavingSubtask(false)
     load()
@@ -395,6 +402,16 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
             )}
           </div>
           <div>
+            <p className="text-xs text-slate-400 uppercase">Contatto</p>
+            {task.contactId ? (
+              <Link href={`/contacts?open=${task.contactId}`} className="text-brand-600 font-medium hover:underline">
+                {task.contactName}
+              </Link>
+            ) : (
+              <p className="text-slate-700">—</p>
+            )}
+          </div>
+          <div>
             <p className="text-xs text-slate-400 uppercase">Owner</p>
             <div className="flex items-center gap-2">
               <Link href={`/owners/${task.owner.id}`} className="text-brand-600 hover:underline truncate">
@@ -581,6 +598,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
           >
             + Aggiungi
           </button>
+          {task?.clientId && <ContactSelect clientId={task.clientId} value={newSubContactId} onChange={setNewSubContactId} className="w-48" />}
           <div className="w-full">
             <RecurrenceFields
               recurrence={newSubRecurrence}
@@ -690,6 +708,12 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
                   />
                 </div>
               </div>
+              {task?.clientId && (
+                <div>
+                  <label className="text-xs font-medium text-slate-500">Contatto (opzionale)</label>
+                  <ContactSelect clientId={task.clientId} value={subContactId} onChange={setSubContactId} className="mt-1" />
+                </div>
+              )}
               <RecurrenceFields
                 recurrence={subRecurrence}
                 recurrenceEnd={subRecurrenceEnd}

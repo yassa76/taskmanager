@@ -1,0 +1,64 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { prisma } from '@/lib/prisma'
+import { getVisibility, contactWhere, canSeeClient } from '@/lib/visibility'
+import { pickLocation } from '@/lib/geo'
+import { contactInclude, parseContactBody, toContactDTO, canCreateContactOn } from '@/lib/contacts'
+
+// Elenco dei contatti visibili (opzionale: ?clientId=). La visibilita' dipende dal ruolo (come il cliente / tutti / creati da me).
+export async function GET(req: NextRequest) {
+  const session = await getServerSession(authOptions)
+  if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 })
+  const vis = await getVisibility(session)
+  const clientId = new URL(req.url).searchParams.get('clientId')
+  const rows = await prisma.contact.findMany({
+    where: { AND: [contactWhere(vis), clientId ? { clientId } : {}] },
+    include: contactInclude,
+    orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }]
+  })
+  return NextResponse.json(rows.map((c) => toContactDTO(c, session, vis)))
+}
+
+// { clientId, firstName, lastName, email?, phone?, taxCode?, roleId?, isPrimary?, address?, country?, province?, city? }
+export async function POST(req: NextRequest) {
+  const session = await getServerSession(authOptions)
+  if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 })
+  const body = await req.json().catch(() => ({}))
+  const vis = await getVisibility(session)
+
+  const clientId = typeof body.clientId === 'string' ? body.clientId : ''
+  const client = clientId ? await prisma.client.findUnique({ where: { id: clientId } }) : null
+  if (!client || !(await canSeeClient(vis, client.id))) return NextResponse.json({ error: 'Cliente non trovato' }, { status: 404 })
+  if (!canCreateContactOn(session, vis, client)) return NextResponse.json({ error: 'Non hai i permessi per creare contatti per questo cliente' }, { status: 403 })
+
+  const parsed = parseContactBody(body)
+  if (parsed.error) return NextResponse.json({ error: parsed.error }, { status: 400 })
+  if (parsed.data.roleId && !(await prisma.contactRole.findUnique({ where: { id: parsed.data.roleId } }))) {
+    return NextResponse.json({ error: 'Ruolo del contatto non valido' }, { status: 400 })
+  }
+  const location = pickLocation(body)
+
+  const created = await prisma.$transaction(async (tx) => {
+    if (parsed.data.isPrimary) await tx.contact.updateMany({ where: { clientId, isPrimary: true }, data: { isPrimary: false } })
+    return tx.contact.create({
+      data: {
+        firstName: parsed.data.firstName!,
+        lastName: parsed.data.lastName!,
+        email: parsed.data.email ?? null,
+        phone: parsed.data.phone ?? null,
+        taxCode: parsed.data.taxCode ?? null,
+        roleId: parsed.data.roleId ?? null,
+        isPrimary: !!parsed.data.isPrimary,
+        address: location.address ?? null,
+        country: location.country ?? null,
+        province: location.province ?? null,
+        city: location.city ?? null,
+        clientId,
+        createdById: (session.user as any).id
+      },
+      include: contactInclude
+    })
+  })
+  return NextResponse.json(toContactDTO(created, session, vis), { status: 201 })
+}

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { getVisibility, taskWhere as visTaskWhere, subtaskWhere as visSubtaskWhere, clientWhere as visClientWhere, type Visibility } from '@/lib/visibility'
+import { getVisibility, taskWhere as visTaskWhere, subtaskWhere as visSubtaskWhere, clientWhere as visClientWhere, contactWhere as visContactWhere, type Visibility } from '@/lib/visibility'
 
 interface SearchResultItem {
   id: string
@@ -58,6 +58,38 @@ const ENTITIES: SearchableEntity[] = [
         take: 6
       })
       return rows.map((r) => ({ id: r.id, title: r.name, subtitle: r.industry ?? undefined }))
+    }
+  },
+  {
+    type: 'contact',
+    label: 'Contatti',
+    href: (id) => `/contacts?open=${id}`,
+    search: async (q, vis) => {
+      // nome, cognome, "nome cognome", email, telefono, codice fiscale (senza spazi e maiuscole), citta'
+      const words = q.split(/\s+/).filter(Boolean)
+      const rows = await prisma.contact.findMany({
+        where: {
+          AND: [
+            visContactWhere(vis),
+            {
+              OR: [
+                { AND: words.map((w) => ({ OR: [{ firstName: { contains: w, mode: 'insensitive' as const } }, { lastName: { contains: w, mode: 'insensitive' as const } }] })) },
+                { email: { contains: q, mode: 'insensitive' } },
+                { phone: { contains: q } },
+                { taxCode: { contains: q.replace(/\s+/g, ''), mode: 'insensitive' } },
+                { city: { contains: q, mode: 'insensitive' } }
+              ]
+            }
+          ]
+        },
+        select: { id: true, firstName: true, lastName: true, client: { select: { name: true } }, role: { select: { name: true } } },
+        take: 6
+      })
+      return rows.map((r) => ({
+        id: r.id,
+        title: `${r.firstName} ${r.lastName}`,
+        subtitle: [r.role?.name, r.client.name].filter(Boolean).join(' · ')
+      }))
     }
   },
   {

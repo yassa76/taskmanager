@@ -15,6 +15,8 @@ export interface SubtaskDTO {
   owner: OwnerLite
   createdBy: OwnerLite | null
   taskId: string
+  contactId?: string | null
+  contactName?: string | null
   // ricorrenza (null = sub-task singolo)
   recurrence?: string | null
   recurrenceEndDate?: string | null
@@ -45,6 +47,8 @@ export interface TaskDTO {
   clientName: string | null
   projectName: string | null
   projectId: string | null
+  contactId?: string | null
+  contactName?: string | null
   closedManually: boolean
   statusOverride: string | null
   status: 'da_avviare' | 'in_corso' | 'completato' | 'annullato'
@@ -88,4 +92,30 @@ export interface TeamMemberDTO {
     orgRoleId?: string | null
     orgRoleName?: string | null
   } | null
+}
+
+export interface ContactDTO {
+  id: string
+  firstName: string
+  lastName: string
+  email: string | null
+  phone: string | null
+  taxCode: string | null
+  address: string | null
+  country: string | null
+  province: string | null
+  city: string | null
+  isPrimary: boolean
+  role: { id: string; name: string } | null
+  client: { id: string; name: string }
+  createdById: string | null
+  createdAt: string
+  /** il chiamante puo' modificarlo / eliminarlo (calcolato sul server con permessi e regola del cliente) */
+  canEdit: boolean
+  canDelete: boolean
+}
+
+export interface ContactRef {
+  id: string
+  name: string
 }

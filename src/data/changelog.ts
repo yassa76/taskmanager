@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-contatti',
+    date: '2026-11-30',
+    title: 'Contatti dei clienti',
+    description:
+      'Ogni cliente può avere più contatti (persone con ruolo, email, telefono, indirizzo, codice fiscale opzionale e il segno di contatto principale). Nuova voce Contatti nel menu, sezione Contatti nella scheda del cliente, contatto opzionale su task e sub-task, ricerca globale anche sui contatti. Il ruolo dei contatti si sceglie da un elenco che gli admin gestiscono in Admin > Ruoli dei contatti. In Ruoli e visibilità si decide chi vede i contatti: come il cliente, tutti, o solo quelli creati da sé; in Profili e permessi c\'è una voce Contatti separata.',
+    tag: 'novità'
+  },
+  {
     id: '2026-11-27-fuso-orario',
     date: '2026-11-27',
     title: 'Fuso orario e formato di numeri e date',

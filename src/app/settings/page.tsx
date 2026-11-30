@@ -5,7 +5,7 @@ import NavBar from '@/components/NavBar'
 import SettingsView from '@/components/SettingsView'
 import { can } from '@/lib/permissions'
 
-const ADMIN_SECTIONS = ['profiles', 'orgroles', 'countries', 'geocode', 'activitylog', 'accesslog'] as const
+const ADMIN_SECTIONS = ['profiles', 'orgroles', 'countries', 'geocode', 'activitylog', 'accesslog', 'contactroles'] as const
 
 export default async function SettingsPage() {
   const session = await getServerSession(authOptions)
