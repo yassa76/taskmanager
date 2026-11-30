@@ -57,6 +57,37 @@ export default function ContactFormModal({
   }, [])
 
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }))
+  // Possibili duplicati (solo in creazione): si puo' usare un contatto esistente al posto di crearne uno nuovo
+  const [dupes, setDupes] = useState<ContactDTO[]>([])
+  const [linking, setLinking] = useState<string | null>(null)
+  useEffect(() => {
+    if (contact) return
+    const t = setTimeout(() => {
+      const q = new URLSearchParams({ duplicates: '1', firstName: form.firstName, lastName: form.lastName, email: form.email, taxCode: form.taxCode })
+      fetch(`/api/contacts?${q}`)
+        .then((r) => (r.ok ? r.json() : []))
+        .then((rows: ContactDTO[]) => setDupes(rows))
+        .catch(() => {})
+    }, 400)
+    return () => clearTimeout(t)
+  }, [contact, form.firstName, form.lastName, form.email, form.taxCode])
+
+  async function useExisting(d: ContactDTO) {
+    if (!form.clientId) return setError('Scegli prima il cliente a cui associare il contatto')
+    if (d.client && d.client.id !== form.clientId && !confirm(`${d.firstName} ${d.lastName} e' oggi collegato a ${d.client.name}. Spostarlo su questo cliente?`)) return
+    setError(null)
+    setLinking(d.id)
+    const res = await fetch(`/api/contacts/${d.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ clientId: form.clientId })
+    })
+    const data = await res.json().catch(() => ({}))
+    setLinking(null)
+    if (!res.ok) return setError(data.error || `Errore (status ${res.status})`)
+    onSaved(data)
+  }
+
   const cfError = form.taxCode.trim() ? validateTaxCode(form.taxCode) : null
 
   async function save() {
@@ -161,6 +192,33 @@ export default function ContactFormModal({
             <textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={4} maxLength={5000} className={input} />
           </div>
         </fieldset>
+        {!contact && dupes.length > 0 && (
+          <div className="mt-4 border border-amber-200 bg-amber-50 rounded-lg p-3">
+            <p className="text-sm font-medium text-amber-900">Esiste già un contatto simile. Vuoi usare quello?</p>
+            <ul className="mt-2 space-y-1.5">
+              {dupes.map((d) => {
+                const already = !!form.clientId && d.client?.id === form.clientId
+                return (
+                  <li key={d.id} className="flex items-center justify-between gap-2 text-sm">
+                    <span className="min-w-0 truncate text-slate-700">
+                      <span className="font-medium">
+                        {d.firstName} {d.lastName}
+                      </span>
+                      <span className="text-slate-500"> · {[d.client?.name ?? 'senza cliente', d.email].filter(Boolean).join(' · ')}</span>
+                    </span>
+                    {already ? (
+                      <span className="text-xs text-slate-500 shrink-0">già in questo cliente</span>
+                    ) : d.canEdit ? (
+                      <button type="button" onClick={() => useExisting(d)} disabled={linking === d.id} className="shrink-0 text-brand-600 font-semibold hover:underline disabled:opacity-50">
+                        {linking === d.id ? 'Associo...' : 'Usa questo'}
+                      </button>
+                    ) : null}
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
         {error && <p className="text-sm text-red-600 mt-3">{error}</p>}
         <div className="flex justify-end gap-2 mt-5">
           <button onClick={onClose} className={BTN}>

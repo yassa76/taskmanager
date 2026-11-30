@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-contatti-duplicati',
+    date: '2026-11-30',
+    title: 'Nuovo contatto: usa uno già esistente',
+    description:
+      'Mentre compili un nuovo contatto, se ne esiste già uno simile (stesso cognome, email o codice fiscale) compare un avviso con "Usa questo": il contatto esistente viene associato al cliente invece di crearne un duplicato. Un solo pulsante "Nuovo", come in Salesforce.',
+    tag: 'novità'
+  },
+  {
     id: '2026-11-30-contatti-scheda-stato',
     date: '2026-11-30',
     title: 'Contatti: scheda di dettaglio, stato e azioni di gruppo',
