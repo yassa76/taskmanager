@@ -278,7 +278,7 @@ export default function OwnerDetailView({ ownerId }: { ownerId: string }) {
 
   return (
     <div>
-      <Breadcrumbs items={[{ label: 'Team', href: '/team' }, { label: owner.name || owner.email }]} />
+      <Breadcrumbs items={[{ label: 'Utenti', href: '/team' }, { label: owner.name || owner.email }]} />
 
       <div className="bg-white border border-slate-200 rounded-xl p-5 mb-4 flex items-center gap-4">
         {owner.image ? (

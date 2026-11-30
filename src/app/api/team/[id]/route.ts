@@ -9,7 +9,7 @@ import { countActiveAdmins } from '@/lib/admins'
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 })
-  if (!can(session, 'team', 'update')) return NextResponse.json({ error: 'Il tuo profilo non può modificare il team' }, { status: 403 })
+  if (!can(session, 'team', 'update')) return NextResponse.json({ error: 'Il tuo profilo non può modificare gli utenti' }, { status: 403 })
 
   const body = await req.json()
   const { firstName, lastName, status, role, orgRoleId } = body
@@ -86,7 +86,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 })
-  if (!can(session, 'team', 'delete')) return NextResponse.json({ error: 'Il tuo profilo non può eliminare dal team' }, { status: 403 })
+  if (!can(session, 'team', 'delete')) return NextResponse.json({ error: 'Il tuo profilo non può eliminare utenti' }, { status: 403 })
 
   const member = await prisma.teamMember.findUnique({ where: { id: params.id }, include: { user: true } })
   if (!member) return NextResponse.json({ error: 'Membro non trovato' }, { status: 404 })
