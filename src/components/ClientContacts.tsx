@@ -51,7 +51,7 @@ export default function ClientContacts({ clientId }: { clientId: string }) {
           {rows.map((c) => (
             <li key={c.id} className="px-4 py-2.5 flex items-start justify-between gap-3 text-sm">
               <div className="min-w-0">
-                <Link href={`/contacts/${c.id}`} className="font-medium text-slate-800 hover:text-brand-600 hover:underline text-left">
+                <Link href={`/contacts/${c.id}`} className="text-brand-600 font-semibold hover:underline">
                   {c.firstName} {c.lastName}
                 </Link>
                 {c.status === 'inattivo' && <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">Inattivo</span>}
