@@ -1,6 +1,7 @@
 'use client'
 
 import { formatDate } from '@/lib/formatDate'
+import DateText from './DateText'
 import { useEffect, useState, useCallback } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -217,7 +218,7 @@ export default function SubtaskDetailView({ subtaskId }: { subtaskId: string }) 
               ) : (
                 ''
               )}{' '}
-              il {formatDate(subtask.createdAt)}
+              il <DateText value={subtask.createdAt} plain />
             </p>
             {subtask.recurrence && (
               <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
@@ -226,7 +227,12 @@ export default function SubtaskDetailView({ subtaskId }: { subtaskId: string }) 
                   title={RECURRENCE_HELP}
                 >
                   <RepeatIcon className="w-3.5 h-3.5" /> Ricorrente · {recurrenceLabel(subtask.recurrence)}
-                  {subtask.recurrenceEndDate ? ` fino al ${formatDate(subtask.recurrenceEndDate)}` : ''}
+                  {subtask.recurrenceEndDate ? (
+                    <>
+                      {' fino al '}
+                      <DateText value={subtask.recurrenceEndDate} plain />
+                    </>
+                  ) : null}
                 </span>
                 {subtask.recurrenceSourceId && (
                   <Link href={`/subtasks/${subtask.recurrenceSourceId}`} className="text-brand-600 hover:underline">
@@ -329,14 +335,12 @@ export default function SubtaskDetailView({ subtaskId }: { subtaskId: string }) 
           </div>
           <div>
             <p className="text-xs text-slate-400 uppercase">Data inizio</p>
-            <p className="text-slate-700">{formatDate(subtask.startDate)}</p>
+            <p><DateText value={subtask.startDate} /></p>
           </div>
           <div>
             <p className="text-xs text-slate-400 uppercase">Data di scadenza</p>
             <div className="flex items-center gap-2">
-              <p className={clsx(isOverdue ? 'text-red-600 font-semibold' : 'text-slate-700')}>
-              {subtask.endDate ? formatDate(subtask.endDate) : '—'}
-            </p>
+              <p><DateText value={subtask.endDate} overdue={!!isOverdue} /></p>
               <ReadOnlyGuard className="inline-flex">
 <IconSelectWrap title="Cambia scadenza" icon={<CalendarIcon />}>
 <input
@@ -354,7 +358,7 @@ export default function SubtaskDetailView({ subtaskId }: { subtaskId: string }) 
           </div>
           <div>
             <p className="text-xs text-slate-400 uppercase">Data di chiusura</p>
-            <p className="text-slate-700">{subtask.closedAt ? formatDate(subtask.closedAt) : '—'}</p>
+            <p><DateText value={subtask.closedAt} /></p>
           </div>
         </div>
 

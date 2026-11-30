@@ -148,7 +148,7 @@ export default function ActivityLogSettings() {
                 )}
                 {items.map((l) => (
                   <tr key={l.id} className="align-top">
-                    <td className="px-3 py-2 whitespace-nowrap text-slate-500">{fmt(l.createdAt)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap tabular-nums text-slate-500">{fmt(l.createdAt)}</td>
                     <td className="px-3 py-2 text-slate-700">{l.userName || 'Sistema'}</td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${ACTION_COLORS[l.action] || 'bg-slate-100 text-slate-600'}`}>

@@ -65,8 +65,8 @@ export default function AccessLogSettings() {
                         {u.name}
                       </Link>
                     </td>
-                    <td className="px-3 py-2 whitespace-nowrap text-slate-600">{fmt(u.lastLoginAt)}</td>
-                    <td className="px-3 py-2 whitespace-nowrap text-slate-600">{fmt(u.lastActiveAt)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap tabular-nums text-slate-600">{fmt(u.lastLoginAt)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap tabular-nums text-slate-600">{fmt(u.lastActiveAt)}</td>
                   </tr>
                 )
               })}

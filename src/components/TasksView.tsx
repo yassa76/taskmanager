@@ -1,6 +1,7 @@
 'use client'
 
 import { formatNumber } from '@/lib/formatNumber'
+import DateText from './DateText'
 import PageBar, { BTN, BTN_PRIMARY } from './PageBar'
 import DataTable, { type Column } from './DataTable'
 import { formatDate } from '@/lib/formatDate'
@@ -307,23 +308,13 @@ export default function TasksView() {
       )
     },
     { id: 'startDate',
-      exportValue: (r) => formatDate(r.startDate), label: 'Data avvio', sortKey: 'startDate', render: (t) => formatDate(t.startDate) },
+      exportValue: (r) => formatDate(r.startDate), label: 'Data avvio', sortKey: 'startDate', render: (t) => <DateText value={t.startDate} /> },
     {
       id: 'endDate',
       exportValue: (r) => formatDate(r.endDate),
       label: 'Scadenza',
       sortKey: 'endDate',
-      render: (t) => (
-        <span
-          className={clsx(
-            t.endDate && new Date(t.endDate) < new Date() && t.status !== 'completato' && t.status !== 'annullato'
-              ? 'text-red-600 font-semibold'
-              : ''
-          )}
-        >
-          {formatDate(t.endDate)}
-        </span>
-      )
+      render: (t) => <DateText value={t.endDate} overdue={!!(t.endDate && new Date(t.endDate) < new Date() && t.status !== 'completato' && t.status !== 'annullato')} />
     },
     {
       id: 'status',

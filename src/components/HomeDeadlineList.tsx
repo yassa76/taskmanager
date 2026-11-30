@@ -1,6 +1,7 @@
 'use client'
 
 import { formatNumber } from '@/lib/formatNumber'
+import DateText from './DateText'
 import { ArrowLeftIcon, ArrowRightIcon } from './icons'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -43,11 +44,6 @@ function dayDiff(endDate: string): number {
   return Math.round((a - b) / 86400000)
 }
 
-function shortDate(endDate: string) {
-  const d = new Date(endDate)
-  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getFullYear()).slice(2)}`
-}
-
 function DeadlineBadge({ endDate, overdue }: { endDate: string | null; overdue: boolean }) {
   if (!endDate) return <span className="text-slate-300">—</span>
   const days = dayDiff(endDate)
@@ -64,7 +60,7 @@ function DeadlineBadge({ endDate, overdue }: { endDate: string | null; overdue: 
         : 'bg-slate-100 text-slate-600'
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <span className="text-slate-500 tabular-nums">{shortDate(endDate)}</span>
+      <DateText value={endDate} />
       <span className={clsx('px-1.5 py-0.5 rounded-full text-xs font-medium', tone)}>{label}</span>
     </span>
   )

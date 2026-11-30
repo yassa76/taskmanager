@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-date-uniformi',
+    date: '2026-11-30',
+    title: 'Date con lo stesso aspetto ovunque, Utenti dopo i Report',
+    description: 'Tutte le date (tabelle, schede, Home, commenti, registro modifiche) hanno lo stesso carattere a cifre allineate, lo stesso colore e lo stesso formato del fuso scelto nel profilo; le scadute restano in rosso. Il registro modifiche non mostra più la data in formato tecnico. In menu, Utenti viene dopo Report & KPI.',
+    tag: 'miglioramento'
+  },
+  {
     id: '2026-11-30-team-utenti',
     date: '2026-11-30',
     title: 'Il Team si chiama Utenti',

@@ -1,6 +1,7 @@
 'use client'
 
 import { CheckboxIcon, WarningIcon} from './icons'
+import DateText from './DateText'
 import { useRoles } from '@/lib/useRoles'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
@@ -187,7 +188,7 @@ export default function OwnerDetailView({ ownerId }: { ownerId: string }) {
       id: 'endDate',
       exportValue: (r) => formatDate(r.endDate),
       label: 'Scadenza',
-      render: (t) => <span className={clsx(t.overdue ? 'text-red-600 font-semibold' : 'text-slate-700')}>{formatDate(t.endDate)}</span>
+      render: (t) => <DateText value={t.endDate} overdue={t.overdue} />
     },
     {
       id: 'status',
@@ -257,7 +258,7 @@ export default function OwnerDetailView({ ownerId }: { ownerId: string }) {
       id: 'endDate',
       exportValue: (r) => formatDate(r.endDate),
       label: 'Scadenza',
-      render: (s) => <span className={clsx(s.overdue ? 'text-red-600 font-semibold' : 'text-slate-700')}>{formatDate(s.endDate)}</span>
+      render: (s) => <DateText value={s.endDate} overdue={s.overdue} />
     },
     {
       id: 'status',
