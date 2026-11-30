@@ -343,7 +343,7 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-4">
         <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2">
-          <h2 className="font-semibold text-slate-800">Task associati</h2>
+          <h2 className="font-semibold text-slate-800">Task associati <span className="text-slate-400 font-normal">({tasks.length})</span></h2>
           {client.status === 'inattivo' ? (
             <span className="text-xs text-slate-400" title="Riattiva il cliente per poter aggiungere nuovi task">
               Cliente inattivo: nuovi task non consentiti

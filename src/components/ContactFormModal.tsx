@@ -128,40 +128,58 @@ export default function ContactFormModal({
 
   return (
     <div className="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 sm:p-4">
-      <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl">
+      <div className={`bg-white rounded-t-2xl sm:rounded-2xl w-full ${contact ? 'max-w-lg' : 'max-w-3xl'} max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl`}>
         <h2 className="text-lg font-bold text-slate-800 mb-4">{contact ? (readOnly ? 'Contatto' : 'Modifica contatto') : 'Nuovo contatto'}</h2>
         {!contact && (
           <div className="mb-4 pb-4 border-b border-slate-100">
             <label className="text-xs font-medium text-slate-500">Cerca un contatto esistente (facoltativo)</label>
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nome, cognome, email o codice fiscale..." className={input} />
-            {search.trim().length >= 2 && (
-              <ul className="mt-2 border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-48 overflow-y-auto">
-                {found.length === 0 ? (
-                  <li className="px-3 py-2 text-sm text-slate-400">Nessun contatto trovato: compila i campi qui sotto per crearne uno nuovo.</li>
-                ) : (
-                  found.map((d) => {
-                    const already = !!form.clientId && d.client?.id === form.clientId
-                    return (
-                      <li key={d.id} className="px-3 py-2 flex items-center justify-between gap-2 text-sm">
-                        <span className="min-w-0 truncate text-slate-700">
-                          <span className="font-medium">
-                            {d.firstName} {d.lastName}
-                          </span>
-                          <span className="text-slate-500"> · {[d.client?.name ?? 'senza cliente', d.email].filter(Boolean).join(' · ')}</span>
-                        </span>
-                        {already ? (
-                          <span className="text-xs text-slate-500 shrink-0">già in questo cliente</span>
-                        ) : d.canEdit ? (
-                          <button type="button" onClick={() => useExisting(d)} disabled={linking === d.id} className="shrink-0 text-brand-600 font-semibold hover:underline disabled:opacity-50">
-                            {linking === d.id ? 'Associo...' : 'Usa questo'}
-                          </button>
-                        ) : null}
-                      </li>
-                    )
-                  })
-                )}
-              </ul>
-            )}
+            {search.trim().length >= 2 &&
+              (found.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-400">Nessun contatto trovato: compila i campi qui sotto per crearne uno nuovo.</p>
+              ) : (
+                <div className="mt-2 border border-slate-200 rounded-lg overflow-auto max-h-56">
+                  <table className="w-full text-xs whitespace-nowrap">
+                    <thead className="bg-slate-50 text-slate-500 text-left sticky top-0">
+                      <tr>
+                        {['Nome', 'Cliente', 'Ruolo', 'Email', 'Telefono', 'Città', 'Stato', ''].map((h) => (
+                          <th key={h} className="px-2.5 py-1.5 font-medium">
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-slate-700">
+                      {found.map((d) => {
+                        const already = !!form.clientId && d.client?.id === form.clientId
+                        return (
+                          <tr key={d.id}>
+                            <td className="px-2.5 py-1.5 font-medium">
+                              {d.firstName} {d.lastName}
+                              {d.isPrimary && <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-brand-50 text-brand-700 font-medium">Principale</span>}
+                            </td>
+                            <td className="px-2.5 py-1.5">{d.client?.name ?? <span className="text-slate-400">senza cliente</span>}</td>
+                            <td className="px-2.5 py-1.5">{d.role?.name ?? '—'}</td>
+                            <td className="px-2.5 py-1.5">{d.email ?? '—'}</td>
+                            <td className="px-2.5 py-1.5">{d.phone ?? '—'}</td>
+                            <td className="px-2.5 py-1.5">{d.city ?? '—'}</td>
+                            <td className="px-2.5 py-1.5">{d.status === 'inattivo' ? 'Inattivo' : 'Attivo'}</td>
+                            <td className="px-2.5 py-1.5 text-right">
+                              {already ? (
+                                <span className="text-slate-500">già qui</span>
+                              ) : d.canEdit ? (
+                                <button type="button" onClick={() => useExisting(d)} disabled={linking === d.id} className="text-brand-600 font-semibold hover:underline disabled:opacity-50">
+                                  {linking === d.id ? 'Associo...' : 'Usa questo'}
+                                </button>
+                              ) : null}
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
             <p className="text-xs text-slate-400 mt-1">Oppure compila i campi sotto per creare un contatto nuovo.</p>
           </div>
         )}
