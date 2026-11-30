@@ -12,6 +12,7 @@ export interface OrgRoleOption {
   contactVisibility: string
   users: number
   isDefault?: boolean
+  isProtected?: boolean
   depth: number
 }
 

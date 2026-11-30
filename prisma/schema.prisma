@@ -118,13 +118,42 @@ model Client {
   createdAt   DateTime  @default(now())
 }
 
-// Ruoli che un contatto puo' avere nell'azienda cliente (elenco configurabile dagli amministratori).
-model ContactRole {
-  id        String    @id @default(cuid())
-  name      String    @unique
-  position  Int       @default(0)
-  createdAt DateTime  @default(now())
-  contacts  Contact[]
+// Liste valori (come i picklist di Salesforce): una lista ha un nome tecnico (key) e delle voci con codice stabile,
+// ordine, stato attivo e un'etichetta per lingua. I campi con la tendina leggono le voci dalla lista collegata;
+// la stessa lista puo' servire piu' campi.
+model ValueList {
+  id          String          @id @default(cuid())
+  key         String          @unique // nome tecnico, es. "contact_role"
+  name        String
+  description String?
+  isSystem    Boolean         @default(false) // collegata a un campo dell'app: non si elimina
+  createdAt   DateTime        @default(now())
+  items       ValueListItem[]
+}
+
+model ValueListItem {
+  id        String               @id @default(cuid())
+  listId    String
+  list      ValueList            @relation(fields: [listId], references: [id], onDelete: Cascade)
+  code      String // stabile: non cambia se si rinomina o traduce la voce
+  position  Int                  @default(0)
+  active    Boolean              @default(true) // disattivata: non si sceglie piu', ma resta sui record che la usano
+  createdAt DateTime             @default(now())
+  labels    ValueListItemLabel[]
+  contacts  Contact[]            @relation("ContactRoleItem") // campo "ruolo" del contatto
+
+  @@unique([listId, code])
+  @@index([listId, position])
+}
+
+model ValueListItemLabel {
+  id     String        @id @default(cuid())
+  itemId String
+  item   ValueListItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  lang   String // "it", "en", ...
+  label  String
+
+  @@unique([itemId, lang])
 }
 
 // Persona che lavora per un cliente.
@@ -141,7 +170,7 @@ model Contact {
   city        String?
   isPrimary   Boolean      @default(false) // al massimo uno per cliente
   roleId      String?
-  role        ContactRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
+  role        ValueListItem? @relation("ContactRoleItem", fields: [roleId], references: [id], onDelete: SetNull)
   notes       String?      // note libere
   status      String       @default("attivo") // "attivo" | "inattivo": se inattivo, non selezionabile per nuovi task
   clientId    String?      // facoltativo: un contatto puo' non avere (ancora) un cliente
@@ -317,6 +346,7 @@ model OrgRole {
   taskVisibility   String    @default("own_and_below") // own | own_and_below | all
   clientVisibility String    @default("all") // all | related (solo clienti dove ho dei task)
   contactVisibility String   @default("parent") // parent (come il cliente) | all | mine (creati da me)
+  isProtected      Boolean   @default(false) // il ruolo Admin: non si elimina e resta in cima all'albero
   createdAt        DateTime  @default(now())
   users            User[]
 }

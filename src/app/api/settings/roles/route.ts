@@ -152,6 +152,7 @@ export async function DELETE(req: NextRequest) {
   const body = await req.json().catch(() => ({}))
   const row = await prisma.role.findUnique({ where: { key: String(body.key || '') } })
   if (!row) return NextResponse.json({ error: 'Profilo non trovato' }, { status: 404 })
+  if (row.key === 'admin') return NextResponse.json({ error: 'Il profilo Admin non si può eliminare' }, { status: 400 })
   if (row.isSystem) return NextResponse.json({ error: 'I profili di sistema non si eliminano' }, { status: 400 })
   if ((await getDefaultProfileKey()) === row.key) {
     return NextResponse.json({ error: 'È il profilo predefinito dei nuovi utenti: sceglierne un altro prima di eliminarlo' }, { status: 409 })

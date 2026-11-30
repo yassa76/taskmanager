@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isActiveItemCode } from '@/lib/valueLists'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -77,6 +78,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const body = await req.json()
   const { name, description, industry, ownerId, status } = body
   const location = pickLocation(body)
+  // il settore deve essere una voce attiva della lista (o restare quello che il cliente ha gia')
+  if (industry && industry !== existing.industry && !(await isActiveItemCode('client_industry', String(industry)))) {
+    return NextResponse.json({ error: 'Settore non valido' }, { status: 400 })
+  }
 
   const client = await prisma.client.update({
     where: { id: params.id },

@@ -1,6 +1,7 @@
 'use client'
 
 import { formatNumber } from '@/lib/formatNumber'
+import { useValueList } from '@/lib/useValueList'
 import { filterSelectClass } from '@/lib/ui'
 import PageBar, { BTN, BTN_PRIMARY } from './PageBar'
 import SavedViews from './SavedViews'
@@ -16,8 +17,6 @@ import Combobox from './Combobox'
 import ClientLocationFields from './ClientLocationFields'
 import ClientsMap from './ClientsMap'
 import { clientRegion, countryLabel } from '@/lib/geoShared'
-
-const INDUSTRIES = ['GPS', 'TMT', 'ER&I', 'FSI', 'CONS']
 
 type SortKey = 'name' | 'industry' | 'country' | 'region'
 type SortDir = 'asc' | 'desc'
@@ -53,6 +52,7 @@ const emptyForm: ClientFormState = {
 }
 
 export default function ClientsView() {
+  const { items: industryItems, labelOf: industryLabel } = useValueList('client_industry')
   const [clients, setClients] = useState<ClientDTO[]>([])
   const [owners, setOwners] = useState<OwnerLite[]>([])
   const [loading, setLoading] = useState(true)
@@ -349,12 +349,12 @@ export default function ClientsView() {
     },
     {
       id: 'industry',
-      exportValue: (r) => r.industry || '',
+      exportValue: (r) => industryLabel(r.industry),
       label: 'Industry',
       sortKey: 'industry',
       render: (c) =>
         c.industry ? (
-          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700">{c.industry}</span>
+          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700">{industryLabel(c.industry)}</span>
         ) : (
           <span className="text-slate-300">—</span>
         )
@@ -477,11 +477,11 @@ export default function ClientsView() {
           className={filterSelectClass(industryFilter)}
         >
           <option value="">Tutte le industry</option>
-          {INDUSTRIES.map((i) => (
-            <option key={i} value={i}>
-              {i}
-            </option>
-          ))}
+          {industryItems.map((i) => (
+                      <option key={i.id} value={i.code}>
+                        {i.label}
+                      </option>
+                    ))}
         </select>
         <select
           value={statusFilter}
@@ -644,9 +644,9 @@ export default function ClientsView() {
                     className="w-full border border-slate-200 rounded-lg px-3 py-2 mt-1"
                   >
                     <option value="">—</option>
-                    {INDUSTRIES.map((i) => (
-                      <option key={i} value={i}>
-                        {i}
+                    {industryItems.map((i) => (
+                      <option key={i.id} value={i.code}>
+                        {i.label}
                       </option>
                     ))}
                   </select>

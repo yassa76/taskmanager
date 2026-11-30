@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useValueList } from '@/lib/useValueList'
 import Combobox from './Combobox'
 import ClientLocationFields from './ClientLocationFields'
 import { validateTaxCode, normalizeTaxCode } from '@/lib/taxCode'
@@ -29,7 +30,8 @@ export default function ContactFormModal({
   onSaved: (c: ContactDTO) => void
   onClose: () => void
 }) {
-  const [roles, setRoles] = useState<RoleOpt[]>([])
+  const { items: roleItems } = useValueList('contact_role')
+  const roles: RoleOpt[] = roleItems.map((r) => ({ id: r.id, name: r.label }))
   const [form, setForm] = useState({
     clientId: contact?.client?.id ?? clientId ?? '',
     firstName: contact?.firstName ?? '',
@@ -49,12 +51,6 @@ export default function ContactFormModal({
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
-    fetch('/api/settings/contact-roles')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setRoles(d.roles ?? []))
-      .catch(() => {})
-  }, [])
 
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }))
   // Possibili duplicati (solo in creazione): si puo' usare un contatto esistente al posto di crearne uno nuovo

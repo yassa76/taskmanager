@@ -16,7 +16,7 @@ export type ObjectKey =
   | 'accesslog'
   | 'profiles'
   | 'orgroles'
-  | 'contactroles'
+  | 'valuelists'
 export type PermissionMap = Record<ObjectKey, Partial<Record<ActionKey, Scope>>>
 
 export const ACTION_LABELS: Record<ActionKey, string> = {
@@ -87,7 +87,7 @@ export const OBJECT_DEFS: {
   { key: 'accesslog', group: 'admin', label: 'Registro accessi', hint: 'Modificare = cambiare per quanto tempo si conserva (le voci più vecchie si cancellano da sole)', actions: { read: YN, update: YN } },
   { key: 'profiles', group: 'admin', label: 'Profili e permessi', hint: 'Modificare = anche scegliere il profilo predefinito', actions: { read: YN, create: YN, update: YN, delete: YN } },
   { key: 'orgroles', group: 'admin', label: 'Ruoli e visibilità', hint: 'Modificare = anche scegliere il ruolo predefinito', actions: { read: YN, create: YN, update: YN, delete: YN } },
-  { key: 'contactroles', group: 'admin', label: 'Ruoli dei contatti', hint: 'L\'elenco dei ruoli tra cui scegliere nei contatti dei clienti', actions: { read: YN, create: YN, update: YN, delete: YN } }
+  { key: 'valuelists', group: 'admin', label: 'Liste valori', hint: 'Le liste da cui si scelgono le voci nelle tendine (ruolo del contatto, settore del cliente...)', actions: { read: YN, create: YN, update: YN, delete: YN } }
 ]
 
 export const SCOPE_LABELS: Record<Scope, string> = { none: 'No', own: 'Solo i miei', all: 'Tutti' }
@@ -97,7 +97,7 @@ const mine = { create: 'all', update: 'own', delete: 'own' } as const
 const nothing = { create: 'none', update: 'none', delete: 'none' } as const
 
 // Entita' di amministrazione: tutto aperto o tutto chiuso.
-const ADMIN_KEYS: ObjectKey[] = ['team', 'countries', 'geocode', 'activitylog', 'accesslog', 'profiles', 'orgroles', 'contactroles']
+const ADMIN_KEYS: ObjectKey[] = ['team', 'countries', 'geocode', 'activitylog', 'accesslog', 'profiles', 'orgroles', 'valuelists']
 function adminSet(v: Scope): Partial<PermissionMap> {
   const out: Partial<PermissionMap> = {}
   for (const k of ADMIN_KEYS) {
@@ -177,7 +177,12 @@ export function sanitizePermissions(input: unknown): PermissionMap {
     const legacy = legacyOn(src, o.key)
     for (const [action, allowed] of Object.entries(o.actions) as [ActionKey, Scope[]][]) {
       // profili salvati prima dei contatti: i contatti seguono le regole del cliente
-      const v = o.key === 'contact' && src.contact === undefined ? src.client?.[action] : src[o.key]?.[action]
+      const v =
+        o.key === 'contact' && src.contact === undefined
+          ? src.client?.[action]
+          : o.key === 'valuelists' && src.valuelists === undefined
+            ? src.contactroles?.[action] // profili salvati quando c'era solo "Ruoli dei contatti"
+            : src[o.key]?.[action]
       // profili salvati prima di "Visualizzare": la pagina Team restava visibile a tutti, quindi resta "Si'"
       const keepTeamPage = o.key === 'team' && action === 'read' && v === undefined
       row[action] = allowed.includes(v) ? v : (legacy || keepTeamPage) && allowed.includes('all') ? 'all' : 'none'

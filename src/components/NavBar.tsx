@@ -30,7 +30,7 @@ export default function NavBar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const perms = (session?.user as any)?.permissions
   // la voce Admin compare a chi puo' visualizzare almeno una sezione amministrativa
-  const isAdmin = (['profiles', 'orgroles', 'countries', 'geocode', 'activitylog', 'accesslog', 'contactroles'] as const).some((o) => scopeIn(perms, o, 'read') !== 'none')
+  const isAdmin = (['profiles', 'orgroles', 'countries', 'geocode', 'activitylog', 'accesslog', 'valuelists'] as const).some((o) => scopeIn(perms, o, 'read') !== 'none')
   const baseLinks = scopeIn(perms, 'team', 'read') === 'none' && perms ? links.filter((l) => l.href !== '/team') : links
   const visibleLinks = isAdmin ? [...baseLinks, { href: '/settings', label: 'Admin' }] : baseLinks
 

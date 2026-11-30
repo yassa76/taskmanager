@@ -1,6 +1,7 @@
 'use client'
 
 import ClientContacts from './ClientContacts'
+import { useValueList } from '@/lib/useValueList'
 import DateText from './DateText'
 import { formatNumber } from '@/lib/formatNumber'
 import { BTN_PRIMARY } from './PageBar'
@@ -22,8 +23,6 @@ import ReadOnlyGuard from './ReadOnlyGuard'
 import SubtaskCount from './SubtaskCount'
 import { formatDate } from '@/lib/formatDate'
 
-const INDUSTRIES = ['GPS', 'TMT', 'ER&I', 'FSI', 'CONS']
-
 interface OwnerLite {
   id: string
   name: string
@@ -31,6 +30,7 @@ interface OwnerLite {
 }
 
 export default function ClientDetailView({ clientId }: { clientId: string }) {
+  const { items: industryItems, labelOf: industryLabel } = useValueList('client_industry')
   const [client, setClient] = useState<ClientDTO | null>(null)
   const [tasks, setTasks] = useState<TaskDTO[]>([])
   const [allClients, setAllClients] = useState<ClientDTO[]>([])
@@ -255,7 +255,7 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
               <h1 className="text-xl font-bold text-slate-800">{client.name}</h1>
               {client.industry && (
                 <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700">
-                  {client.industry}
+                  {industryLabel(client.industry)}
                 </span>
               )}
               <span
@@ -475,9 +475,9 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
                     className="w-full border border-slate-200 rounded-lg px-3 py-2 mt-1"
                   >
                     <option value="">—</option>
-                    {INDUSTRIES.map((i) => (
-                      <option key={i} value={i}>
-                        {i}
+                    {industryItems.map((i) => (
+                      <option key={i.id} value={i.code}>
+                        {i.label}
                       </option>
                     ))}
                   </select>
