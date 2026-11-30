@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-team-utenti',
+    date: '2026-11-30',
+    title: 'Il Team si chiama Utenti',
+    description: 'La voce di menu, la pagina e il permesso "Team" ora si chiamano "Utenti". Le viste "Del mio team" restano com\'erano.',
+    tag: 'miglioramento'
+  },
+  {
     id: '2026-11-30-cliente-contatti-lista',
     date: '2026-11-30',
     title: 'Contatti del cliente in una lista completa',

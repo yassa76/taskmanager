@@ -18,7 +18,7 @@ const links = [
   { href: '/tasks', label: 'Task' },
   { href: '/clients', label: 'Clienti' },
   { href: '/contacts', label: 'Contatti' },
-  { href: '/team', label: 'Team' },
+  { href: '/team', label: 'Utenti' },
   { href: '/reports', label: 'Report & KPI' }
 ]
 

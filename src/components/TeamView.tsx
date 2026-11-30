@@ -234,7 +234,7 @@ export default function TeamView() {
   }
 
   async function deleteMember(m: TeamMemberDTO) {
-    if (!confirm(`Eliminare definitivamente "${m.matchedUser?.name || m.email}" dal team e dal database? Non si può annullare.`)) return
+    if (!confirm(`Eliminare definitivamente "${m.matchedUser?.name || m.email}" dagli utenti e dal database? Non si può annullare.`)) return
     const res = await fetch(`/api/team/${m.id}`, { method: 'DELETE' })
     if (!res.ok) {
       const body = await res.json().catch(() => ({}))
@@ -347,7 +347,7 @@ export default function TeamView() {
         <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 mb-6">
           <h2 className="font-semibold text-violet-900 text-sm mb-1">Richieste di accesso in attesa</h2>
           <p className="text-xs text-violet-800 mb-3">
-            Queste persone hanno provato ad accedere con il loro account Google ma non erano nel Team. Dopo l&apos;approvazione
+            Queste persone hanno provato ad accedere con il loro account Google ma non erano tra gli utenti. Dopo l&apos;approvazione
             potranno entrare al prossimo accesso.
           </p>
           <ul className="divide-y divide-violet-100">
@@ -408,7 +408,7 @@ export default function TeamView() {
           disabled={saving || !firstName.trim() || !lastName.trim() || !email.trim()}
           className="px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-medium hover:bg-brand-700 disabled:opacity-50"
         >
-          Aggiungi al team
+          Aggiungi utente
         </button>
       </div>
       )}
@@ -434,7 +434,7 @@ export default function TeamView() {
         onSort={(k) => toggleSort(k as typeof sortKey)}
         loading={loading}
         rowClassName={(m) => (m.status === 'inactive' ? 'opacity-50' : undefined)}
-        emptyText={members.length === 0 ? 'Nessuna persona nel team ancora.' : 'Nessuna persona trovata con questa ricerca.'}
+        emptyText={members.length === 0 ? 'Nessun utente ancora.' : 'Nessuna persona trovata con questa ricerca.'}
       />
 
       {sortedMembers.length > PAGE_SIZE && (
@@ -462,13 +462,13 @@ export default function TeamView() {
       )}
 
       <p className="text-xs text-slate-400 mt-4 max-w-3xl">
-        Le persone del team: quelle inattive non sono selezionabili per i task. Il profilo decide cosa può fare ciascuno, il ruolo cosa vede.
+        Gli utenti: quelli inattivi non sono selezionabili per i task. Il profilo decide cosa può fare ciascuno, il ruolo cosa vede.
       </p>
 
       {editingMember && (
         <div className="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 sm:p-4">
           <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl">
-            <h2 className="text-lg font-bold text-slate-800 mb-1">Modifica membro del team</h2>
+            <h2 className="text-lg font-bold text-slate-800 mb-1">Modifica utente</h2>
             <p className="text-xs text-slate-400 mb-4">
               Nome e cognome sono gli stessi campi visibili nell&apos;account personale dell&apos;utente.
             </p>

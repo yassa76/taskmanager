@@ -77,7 +77,7 @@ export const OBJECT_DEFS: {
   {
     key: 'team',
     group: 'admin',
-    label: 'Team',
+    label: 'Utenti',
     hint: 'Creare = invitare; Modificare = profilo, ruolo, stato, approvazioni',
     actions: { read: YN, create: YN, update: YN, delete: YN }
   },
