@@ -72,6 +72,24 @@ export default function ContactFormModal({
     return () => clearTimeout(t)
   }, [contact, form.firstName, form.lastName, form.email, form.taxCode])
 
+  // Ricerca di un contatto esistente da associare (campo in cima al modulo)
+  const [search, setSearch] = useState('')
+  const [found, setFound] = useState<ContactDTO[]>([])
+  useEffect(() => {
+    if (contact) return
+    if (search.trim().length < 2) {
+      setFound([])
+      return
+    }
+    const t = setTimeout(() => {
+      fetch(`/api/contacts?q=${encodeURIComponent(search.trim())}`)
+        .then((r) => (r.ok ? r.json() : []))
+        .then((rows: ContactDTO[]) => setFound(rows))
+        .catch(() => {})
+    }, 300)
+    return () => clearTimeout(t)
+  }, [contact, search])
+
   async function useExisting(d: ContactDTO) {
     if (!form.clientId) return setError('Scegli prima il cliente a cui associare il contatto')
     if (d.client && d.client.id !== form.clientId && !confirm(`${d.firstName} ${d.lastName} e' oggi collegato a ${d.client.name}. Spostarlo su questo cliente?`)) return
@@ -112,6 +130,41 @@ export default function ContactFormModal({
     <div className="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 sm:p-4">
       <div className="bg-white rounded-t-2xl sm:rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl">
         <h2 className="text-lg font-bold text-slate-800 mb-4">{contact ? (readOnly ? 'Contatto' : 'Modifica contatto') : 'Nuovo contatto'}</h2>
+        {!contact && (
+          <div className="mb-4 pb-4 border-b border-slate-100">
+            <label className="text-xs font-medium text-slate-500">Cerca un contatto esistente (facoltativo)</label>
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Nome, cognome, email o codice fiscale..." className={input} />
+            {search.trim().length >= 2 && (
+              <ul className="mt-2 border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-48 overflow-y-auto">
+                {found.length === 0 ? (
+                  <li className="px-3 py-2 text-sm text-slate-400">Nessun contatto trovato: compila i campi qui sotto per crearne uno nuovo.</li>
+                ) : (
+                  found.map((d) => {
+                    const already = !!form.clientId && d.client?.id === form.clientId
+                    return (
+                      <li key={d.id} className="px-3 py-2 flex items-center justify-between gap-2 text-sm">
+                        <span className="min-w-0 truncate text-slate-700">
+                          <span className="font-medium">
+                            {d.firstName} {d.lastName}
+                          </span>
+                          <span className="text-slate-500"> · {[d.client?.name ?? 'senza cliente', d.email].filter(Boolean).join(' · ')}</span>
+                        </span>
+                        {already ? (
+                          <span className="text-xs text-slate-500 shrink-0">già in questo cliente</span>
+                        ) : d.canEdit ? (
+                          <button type="button" onClick={() => useExisting(d)} disabled={linking === d.id} className="shrink-0 text-brand-600 font-semibold hover:underline disabled:opacity-50">
+                            {linking === d.id ? 'Associo...' : 'Usa questo'}
+                          </button>
+                        ) : null}
+                      </li>
+                    )
+                  })
+                )}
+              </ul>
+            )}
+            <p className="text-xs text-slate-400 mt-1">Oppure compila i campi sotto per creare un contatto nuovo.</p>
+          </div>
+        )}
         <fieldset disabled={readOnly} className="space-y-3 m-0 min-w-0 border-0 p-0">
           {!clientId && (
             <div>

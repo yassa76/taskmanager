@@ -18,6 +18,9 @@ export async function GET(req: NextRequest) {
   const forClient = sp.get('forClient')
   const scopeParam = sp.get('scope')
   // ricerca di possibili duplicati (modulo nuovo contatto): stesso cognome (+ nome se indicato), stessa email o stesso codice fiscale
+  // q: ricerca libera tra i contatti esistenti (nome, cognome, email, codice fiscale) per associarne uno
+  const q = (sp.get('q') ?? '').trim()
+  const qWhere = q.length >= 2 ? { OR: [{ firstName: { contains: q, mode: 'insensitive' as const } }, { lastName: { contains: q, mode: 'insensitive' as const } }, { email: { contains: q, mode: 'insensitive' as const } }, { taxCode: { contains: q.toUpperCase() } }] } : {}
   const dup = sp.get('duplicates') === '1'
   const dLast = (sp.get('lastName') ?? '').trim()
   const dFirst = (sp.get('firstName') ?? '').trim()
@@ -28,6 +31,7 @@ export async function GET(req: NextRequest) {
   if (dEmail.includes('@')) dupOr.push({ email: { equals: dEmail, mode: 'insensitive' } })
   if (dTax.length === 16) dupOr.push({ taxCode: dTax })
   if (dup && dupOr.length === 0) return NextResponse.json([])
+  if (sp.has('q') && q.length < 2) return NextResponse.json([])
   const rows = await prisma.contact.findMany({
     where: {
       AND: [
@@ -35,12 +39,13 @@ export async function GET(req: NextRequest) {
         clientId ? { clientId } : {},
         forClient === null ? {} : forClient ? { OR: [{ clientId: forClient }, { clientId: null }] } : { clientId: null },
         !scopeParam || scopeParam === 'all' ? {} : contactScopeWhere(vis, resolveScope(vis, scopeParam)),
-        dup ? { OR: dupOr } : {}
+        dup ? { OR: dupOr } : {},
+        qWhere
       ]
     },
     include: contactInclude,
     orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }],
-    ...(dup ? { take: 5 } : {})
+    ...(dup ? { take: 5 } : q ? { take: 8 } : {})
   })
   return NextResponse.json(rows.map((c) => toContactDTO(c, session, vis)))
 }

@@ -14,9 +14,9 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     id: '2026-11-30-contatti-duplicati',
     date: '2026-11-30',
-    title: 'Nuovo contatto: usa uno già esistente',
+    title: 'Nuovo contatto: cerca e usa uno già esistente',
     description:
-      'Mentre compili un nuovo contatto, se ne esiste già uno simile (stesso cognome, email o codice fiscale) compare un avviso con "Usa questo": il contatto esistente viene associato al cliente invece di crearne un duplicato. Un solo pulsante "Nuovo", come in Salesforce.',
+      'Nel modulo Nuovo contatto c\'è un campo per cercare un contatto già esistente (nome, cognome, email, codice fiscale) e associarlo al cliente con "Usa questo", senza crearlo da zero. Inoltre, mentre compili un nuovo contatto, se ne esiste già uno simile (stesso cognome, email o codice fiscale) compare un avviso con "Usa questo": il contatto esistente viene associato al cliente invece di crearne un duplicato. Un solo pulsante "Nuovo", come in Salesforce.',
     tag: 'novità'
   },
   {
