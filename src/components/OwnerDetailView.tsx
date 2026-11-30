@@ -310,7 +310,7 @@ export default function OwnerDetailView({ ownerId }: { ownerId: string }) {
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-4">
         <div className="px-5 py-3 border-b border-slate-200">
-          <h2 className="font-semibold text-slate-800">Task assegnati</h2>
+          <h2 className="font-semibold text-slate-800">Task assegnati <span className="text-slate-400 font-normal">({data.tasks.length})</span></h2>
         </div>
 
         <div className="p-3 border-b border-slate-100 flex flex-wrap gap-2 items-center">
@@ -374,7 +374,7 @@ export default function OwnerDetailView({ ownerId }: { ownerId: string }) {
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-4">
         <div className="px-5 py-3 border-b border-slate-200">
-          <h2 className="font-semibold text-slate-800">Sub-task</h2>
+          <h2 className="font-semibold text-slate-800">Sub-task <span className="text-slate-400 font-normal">({data.subtasks.length})</span></h2>
         </div>
 
         <div className="p-3 border-b border-slate-100 flex flex-wrap gap-2 items-center">

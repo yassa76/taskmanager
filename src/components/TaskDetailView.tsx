@@ -479,7 +479,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
 
       <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-4">
         <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="font-semibold text-slate-800">Sub-task</h2>
+          <h2 className="font-semibold text-slate-800">Sub-task <span className="text-slate-400 font-normal">({task.subtasks.length})</span></h2>
           <button
             onClick={load}
             className="text-xs text-slate-500 font-medium hover:text-brand-600"

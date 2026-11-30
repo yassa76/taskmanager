@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-contatti-elenco-completo',
+    date: '2026-11-30',
+    title: 'Ricerca contatto esistente con tutti i dati e conteggi nelle sezioni',
+    description:
+      'Nel modulo Nuovo contatto, i contatti trovati sono ora in una tabella con nome, cliente, ruolo, email, telefono, città e stato. Le sezioni delle schede (Task associati, Task assegnati, Sub-task) mostrano il numero di elementi tra parentesi, come Contatti, Commenti e Cronologia.',
+    tag: 'miglioramento'
+  },
+  {
     id: '2026-11-30-contatti-duplicati',
     date: '2026-11-30',
     title: 'Nuovo contatto: cerca e usa uno già esistente',
