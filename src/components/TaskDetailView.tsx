@@ -304,6 +304,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
   return (
     <div>
       <Breadcrumbs
+        track
         items={[
           { label: 'Task', href: '/tasks' },
           ...(task.clientId ? [{ label: task.clientName || 'Cliente', href: `/clients/${task.clientId}` }] : []),

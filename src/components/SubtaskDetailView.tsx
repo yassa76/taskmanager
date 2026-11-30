@@ -181,6 +181,7 @@ export default function SubtaskDetailView({ subtaskId }: { subtaskId: string }) 
   return (
     <div>
       <Breadcrumbs
+        track
         items={[
           { label: 'Task', href: '/tasks' },
           ...(subtask.task.clientId

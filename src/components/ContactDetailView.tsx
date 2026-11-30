@@ -70,6 +70,7 @@ export default function ContactDetailView({ contactId }: { contactId: string }) 
   return (
     <div>
       <Breadcrumbs
+        track
         items={[
           { label: 'Contatti', href: '/contacts' },
           { label: `${contact.firstName} ${contact.lastName}` }
