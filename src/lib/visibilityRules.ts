@@ -31,6 +31,14 @@ function subtaskWhere(v: Visibility): Prisma.SubtaskWhereInput {
   }
 }
 
+// STESSA regola dei sub-task, valutata in memoria (per i sub-task di un task gia' caricato). Deve restare identica a
+// subtaskWhere: stanno una accanto all'altra proprio per questo.
+export function subtaskVisible(v: Visibility, s: { ownerId?: string; owner?: { id: string }; createdById?: string | null }, taskOwnerId: string): boolean {
+  if (v.all) return true
+  const ownerId = s.ownerId ?? s.owner?.id
+  return (!!ownerId && v.ownerIds.includes(ownerId)) || v.ownerIds.includes(taskOwnerId) || (!!s.createdById && s.createdById === v.userId)
+}
+
 // Un cliente e' visibile a tutti oppure, in modalita' "collegati", se e' mio o ha almeno un task visibile.
 function clientWhere(v: Visibility): Prisma.ClientWhereInput {
   if (v.clientAll) return {}

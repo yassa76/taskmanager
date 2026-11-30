@@ -5,7 +5,7 @@ import { getRole, getUserId } from './permissions'
 import type { ClientVisibility, ContactVisibility, TaskVisibility } from './visibilityShared'
 import { isContactVisibility } from './visibilityShared'
 import type { ViewScope } from './scopesShared'
-import { RULES, type VisibleObject } from './visibilityRules'
+import { RULES, subtaskVisible, type VisibleObject } from './visibilityRules'
 export type { VisibleObject }
 
 // Visibilita' dei record in base al ruolo aziendale (gerarchia) della persona.
@@ -84,16 +84,8 @@ export const subtaskWhere = (v: Visibility): Prisma.SubtaskWhereInput => RULES.s
 export const clientWhere = (v: Visibility): Prisma.ClientWhereInput => RULES.client.where(v)
 export const contactWhere = (v: Visibility): Prisma.ContactWhereInput => RULES.contact.where(v)
 
-// Stessa regola dei sub-task, in memoria (per filtrare i sub-task dentro un task gia' caricato).
-export function canSeeSubtask(v: Visibility, s: { ownerId?: string; owner?: { id: string }; createdById?: string | null }, taskOwnerId: string): boolean {
-  if (v.all) return true
-  const ownerId = s.ownerId ?? s.owner?.id
-  return (
-    (!!ownerId && v.ownerIds.includes(ownerId)) ||
-    v.ownerIds.includes(taskOwnerId) ||
-    (!!s.createdById && s.createdById === v.userId)
-  )
-}
+// Stessa regola dei sub-task, in memoria: vive nel registro, accanto a quella sul database.
+export const canSeeSubtask = subtaskVisible
 
 // Vista standard dei contatti: "miei" = creati da me, "del mio team" = creati da me o dalle persone sotto di me.
 export function contactScopeWhere(v: Visibility, scope: ViewScope): Prisma.ContactWhereInput {

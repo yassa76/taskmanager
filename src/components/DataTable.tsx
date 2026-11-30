@@ -84,13 +84,13 @@ export default function DataTable<T>({
   const [lsKey, setLsKey] = useState<string | null>(null)
   const [lsDir, setLsDir] = useState<'asc' | 'desc'>('asc')
   const lsCol = localSort && lsKey ? columns.find((c) => c.id === lsKey) : undefined
-  const sortLocal = <R,>(list: R[]): R[] => {
+  const sortLocal = (list: T[]): T[] => {
     const get = lsCol ? (lsCol.sortValue ?? lsCol.exportValue) : undefined
     if (!get) return list
     const dir = lsDir === 'asc' ? 1 : -1
     return [...list].sort((a, b) => {
-      const x = (get as (r: R) => string | number | null | undefined)(a)
-      const y = (get as (r: R) => string | number | null | undefined)(b)
+      const x = get(a)
+      const y = get(b)
       const xe = x === null || x === undefined || x === ''
       const ye = y === null || y === undefined || y === ''
       if (xe || ye) return xe && ye ? 0 : xe ? 1 : -1 // i vuoti sempre in fondo
