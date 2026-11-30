@@ -9,6 +9,9 @@ export const contactInclude = {
   client: { select: { id: true, name: true, ownerId: true } }
 } as const
 
+// 'client' e' facoltativo (contatti senza cliente)
+type WithClient = { client: { ownerId: string | null } | null }
+
 function clean(v: unknown, max = 200): string | null {
   return typeof v === 'string' && v.trim() ? v.trim().slice(0, max) : null
 }
@@ -21,6 +24,7 @@ export interface ContactInput {
   email: string | null
   phone: string | null
   taxCode: string | null
+  notes: string | null
   roleId: string | null
   isPrimary: boolean
 }
@@ -45,6 +49,7 @@ export function parseContactBody(body: any, partial = false): { data: Partial<Co
     data.email = v
   }
   if (body.phone !== undefined) data.phone = clean(body.phone, 40)
+  if (body.notes !== undefined) data.notes = clean(body.notes, 5000)
   if (body.taxCode !== undefined) {
     const err = validateTaxCode(body.taxCode)
     if (err) return { data, error: err }
@@ -60,19 +65,20 @@ export function parseContactBody(body: any, partial = false): { data: Partial<Co
 export function canEditContact(
   session: any,
   vis: Visibility,
-  contact: { createdById: string | null; client: { ownerId: string | null } },
+  contact: { createdById: string | null } & WithClient,
   action: 'update' | 'delete' = 'update'
 ): boolean {
   const scope = scopeOf(session, 'contact', action)
   const allowed = scope === 'all' || (scope === 'own' && !!contact.createdById && contact.createdById === getUserId(session))
   if (!allowed) return false
-  if (vis.contactMode === 'parent') return canEditRecord(session, contact.client.ownerId, 'client')
+  // senza cliente non c'e' un genitore da cui ereditare: vale solo il permesso sui contatti
+  if (vis.contactMode === 'parent' && contact.client) return canEditRecord(session, contact.client.ownerId, 'client')
   return true
 }
 
-export function canCreateContactOn(session: any, vis: Visibility, client: { ownerId: string | null }): boolean {
+export function canCreateContactOn(session: any, vis: Visibility, client: { ownerId: string | null } | null): boolean {
   if (!canCreate(session, 'contact')) return false
-  if (vis.contactMode === 'parent') return canEditRecord(session, client.ownerId, 'client')
+  if (vis.contactMode === 'parent' && client) return canEditRecord(session, client.ownerId, 'client')
   return true
 }
 
@@ -84,13 +90,14 @@ export function toContactDTO(c: any, session: any, vis: Visibility): ContactDTO 
     email: c.email ?? null,
     phone: c.phone ?? null,
     taxCode: c.taxCode ?? null,
+    notes: c.notes ?? null,
     address: c.address ?? null,
     country: c.country ?? null,
     province: c.province ?? null,
     city: c.city ?? null,
     isPrimary: c.isPrimary,
     role: c.role ? { id: c.role.id, name: c.role.name } : null,
-    client: { id: c.client.id, name: c.client.name },
+    client: c.client ? { id: c.client.id, name: c.client.name } : null,
     createdById: c.createdById ?? null,
     createdAt: c.createdAt.toISOString(),
     canEdit: canEditContact(session, vis, c, 'update'),
@@ -117,8 +124,11 @@ export async function resolveContactId(
   clientId: string | null | undefined
 ): Promise<{ id: string | null; error?: string }> {
   if (!contactId || typeof contactId !== 'string') return { id: null }
-  if (!clientId) return { id: null, error: 'Per scegliere un contatto serve prima il cliente' }
-  const found = await prisma.contact.findFirst({ where: { id: contactId, clientId, ...contactWhere(vis) }, select: { id: true } })
-  if (!found) return { id: null, error: 'Il contatto non appartiene al cliente scelto' }
+  // il contatto deve essere del cliente del task oppure non avere cliente (allora vale per qualunque task)
+  const found = await prisma.contact.findFirst({
+    where: { AND: [{ id: contactId }, { OR: clientId ? [{ clientId }, { clientId: null }] : [{ clientId: null }] }, contactWhere(vis)] },
+    select: { id: true }
+  })
+  if (!found) return { id: null, error: clientId ? 'Il contatto non appartiene al cliente scelto' : 'Per scegliere un contatto con un cliente serve prima il cliente del task' }
   return { id: found.id }
 }

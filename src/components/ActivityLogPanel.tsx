@@ -39,7 +39,7 @@ export default function ActivityLogPanel({
   }, [entityType, entityId])
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm mt-6">
+    <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-4">
       <button
         onClick={() => setOpen((v) => !v)}
         className="w-full px-5 py-3 flex items-center justify-between text-left hover:bg-slate-50"

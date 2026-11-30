@@ -255,7 +255,7 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
 
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-6 xl:items-start">
         <div className="min-w-0">
-      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-6">
+      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-4">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <div className="flex items-center gap-2 flex-wrap mb-1">
@@ -339,7 +339,9 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
         </p>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+      <ClientContacts clientId={client.id} />
+
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-4">
         <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between flex-wrap gap-2">
           <h2 className="font-semibold text-slate-800">Task associati</h2>
           {client.status === 'inattivo' ? (
@@ -437,8 +439,6 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
           </div>
         )}
       </div>
-
-      <ClientContacts clientId={client.id} />
 
         </div>
         <aside className="min-w-0 [&>*:first-child]:mt-0">

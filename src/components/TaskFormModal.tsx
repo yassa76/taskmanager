@@ -115,7 +115,7 @@ export default function TaskFormModal({
       endDate: endDate || null,
       ownerId,
       clientId: clientId || null,
-      contactId: clientId ? contactId || null : null,
+      contactId: contactId || null,
       ...(isEditing ? { status } : {}),
       ...(isEditing
         ? {}
@@ -273,7 +273,7 @@ export default function TaskFormModal({
 
           <div>
             <label className="text-xs font-medium text-slate-500">Contatto (opzionale)</label>
-            <ContactSelect clientId={clientId} value={contactId} onChange={setContactId} className="mt-1" />
+            <ContactSelect clientId={clientId || null} value={contactId} onChange={setContactId} className="mt-1" />
           </div>
 
           {!isEditing && (

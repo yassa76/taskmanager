@@ -6,7 +6,10 @@ import { useSearchParams, useRouter } from 'next/navigation'
 import DataTable, { type Column } from './DataTable'
 import ContactFormModal from './ContactFormModal'
 import PageBar, { BTN, BTN_PRIMARY } from './PageBar'
-import { ArrowLeftIcon, ArrowRightIcon, DeleteIcon, EditIcon, RefreshIcon } from './icons'
+import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, DeleteIcon, EditIcon, RefreshIcon } from './icons'
+import SavedViews from './SavedViews'
+import { useScopes } from '@/lib/useScopes'
+import { isViewScope, type ViewScope } from '@/lib/scopesShared'
 import { useCan } from '@/lib/useCan'
 import { formatNumber } from '@/lib/formatNumber'
 import { filterSelectClass } from '@/lib/ui'
@@ -32,14 +35,40 @@ export default function ContactsView() {
   const [editing, setEditing] = useState<ContactDTO | null>(null)
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // vista standard (miei / del mio team / tutti): se non e' disponibile si usa la piu' ampia
+  const scopes = useScopes()
+  const [scopeSel, setScopeSel] = useState<ViewScope>('mine')
+  const scope: ViewScope = scopes.includes(scopeSel) ? scopeSel : scopes[scopes.length - 1]
+
+  // filtri ricordati navigando su altre pagine (come nei Clienti)
+  const [restored, setRestored] = useState(false)
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('contactsFilters')
+      if (raw) {
+        const f = JSON.parse(raw)
+        setSearch(f.search || '')
+        setClientFilter(f.client || '')
+        setRoleFilter(f.role || '')
+        if (isViewScope(f.scope)) setScopeSel(f.scope)
+      }
+    } catch {}
+    setRestored(true)
+  }, [])
+  useEffect(() => {
+    if (!restored) return
+    try {
+      sessionStorage.setItem('contactsFilters', JSON.stringify({ search, client: clientFilter, role: roleFilter, scope: scopeSel }))
+    } catch {}
+  }, [restored, search, clientFilter, roleFilter, scopeSel])
 
   const load = useCallback(async () => {
     setLoading(true)
-    const [c, cl] = await Promise.all([fetch('/api/contacts'), fetch('/api/clients')])
+    const [c, cl] = await Promise.all([fetch(`/api/contacts?scope=${scope}`), fetch('/api/clients?scope=all')])
     setRows(c.ok ? await c.json() : [])
     if (cl.ok) setClients((await cl.json()).map((x: any) => ({ id: x.id, name: x.name })))
     setLoading(false)
-  }, [])
+  }, [scope])
   useEffect(() => {
     load()
   }, [load])
@@ -57,13 +86,13 @@ export default function ContactsView() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     const out = rows.filter((c) => {
-      if (clientFilter && c.client.id !== clientFilter) return false
+      if (clientFilter === '__none' ? !!c.client : clientFilter && c.client?.id !== clientFilter) return false
       if (roleFilter && c.role?.name !== roleFilter) return false
       if (!q) return true
-      return [c.firstName, c.lastName, c.email, c.phone, c.taxCode, c.city, c.client.name].some((v) => (v ?? '').toLowerCase().includes(q))
+      return [c.firstName, c.lastName, c.email, c.phone, c.taxCode, c.city, c.client?.name].some((v) => (v ?? '').toLowerCase().includes(q))
     })
     const val = (c: ContactDTO) =>
-      sortKey === 'name' ? `${c.lastName} ${c.firstName}` : sortKey === 'client' ? c.client.name : sortKey === 'role' ? c.role?.name ?? '' : c.city ?? ''
+      sortKey === 'name' ? `${c.lastName} ${c.firstName}` : sortKey === 'client' ? c.client?.name ?? '' : sortKey === 'role' ? c.role?.name ?? '' : c.city ?? ''
     out.sort((a, b) => val(a).localeCompare(val(b), 'it', { sensitivity: 'base' }) * (sortDir === 'asc' ? 1 : -1))
     return out
   }, [rows, search, clientFilter, roleFilter, sortKey, sortDir])
@@ -105,12 +134,15 @@ export default function ContactsView() {
       id: 'client',
       label: 'Cliente',
       sortKey: 'client',
-      render: (c) => (
-        <Link href={`/clients/${c.client.id}`} className="text-slate-700 hover:text-brand-600 hover:underline">
-          {c.client.name}
-        </Link>
-      ),
-      exportValue: (c) => c.client.name
+      render: (c) =>
+        c.client ? (
+          <Link href={`/clients/${c.client.id}`} className="text-slate-700 hover:text-brand-600 hover:underline">
+            {c.client.name}
+          </Link>
+        ) : (
+          <span className="text-slate-300">—</span>
+        ),
+      exportValue: (c) => c.client?.name
     },
     { id: 'role', label: 'Ruolo', sortKey: 'role', render: (c) => c.role?.name ?? <span className="text-slate-300">—</span>, exportValue: (c) => c.role?.name },
     {
@@ -140,6 +172,7 @@ export default function ContactsView() {
       exportValue: (c) => c.phone
     },
     { id: 'taxCode', label: 'Codice fiscale', defaultHidden: true, render: (c) => <span className="font-mono text-xs">{c.taxCode ?? '—'}</span>, exportValue: (c) => c.taxCode },
+    { id: 'notes', label: 'Note', defaultHidden: true, render: (c) => <span className="text-xs text-slate-600 line-clamp-2">{c.notes ?? '—'}</span>, exportValue: (c) => c.notes },
     { id: 'city', label: 'Città', sortKey: 'city', render: (c) => c.city ?? <span className="text-slate-300">—</span>, exportValue: (c) => c.city },
     {
       id: 'actions',
@@ -167,44 +200,74 @@ export default function ContactsView() {
     <div>
       <PageBar
         left={
-          <>
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Cerca nome, email, telefono, codice fiscale..."
-              className="border border-slate-300 rounded-lg px-3 h-9 text-sm w-64 max-w-full"
-            />
-            <select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)} className={filterSelectClass(clientFilter)}>
-              <option value="">Tutti i clienti</option>
-              {clients.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className={filterSelectClass(roleFilter)}>
-              <option value="">Tutti i ruoli</option>
-              {roleNames.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </>
+          <SavedViews
+            page="contacts"
+            current={{ scope, search, client: clientFilter, role: roleFilter }}
+            scopes={scopes}
+            scope={scope}
+            onScope={(v) => {
+              setScopeSel(v)
+              setPage(1)
+            }}
+            onApply={(d: any) => {
+              if (isViewScope(d?.scope)) setScopeSel(d.scope)
+              setSearch(d?.search || '')
+              setClientFilter(d?.client || '')
+              setRoleFilter(d?.role || '')
+              setPage(1)
+            }}
+          />
         }
         right={
           <>
-            <button onClick={load} className={BTN} title="Aggiorna">
+            <button onClick={load} className={BTN}>
               <RefreshIcon /> Aggiorna
             </button>
             {canCreate && (
-              <button onClick={() => setCreating(true)} className={BTN_PRIMARY} title="Nuovo contatto">
+              <button onClick={() => setCreating(true)} title="Nuovo contatto" aria-label="Nuovo contatto" className={BTN_PRIMARY}>
                 + Nuovo
               </button>
             )}
           </>
         }
       />
+      <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-2 mb-4">
+        <select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)} className={filterSelectClass(clientFilter)}>
+          <option value="">Tutti i clienti</option>
+          <option value="__none">Senza cliente</option>
+          {clients.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} className={filterSelectClass(roleFilter)}>
+          <option value="">Tutti i ruoli</option>
+          {roleNames.map((r) => (
+            <option key={r} value={r}>
+              {r}
+            </option>
+          ))}
+        </select>
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Cerca per nome, email, telefono, codice fiscale..."
+          className="border border-slate-200 rounded-lg px-3 h-9 text-sm flex-1 min-w-[180px]"
+        />
+        {(search || clientFilter || roleFilter) && (
+          <button
+            onClick={() => {
+              setSearch('')
+              setClientFilter('')
+              setRoleFilter('')
+            }}
+            className="px-3 h-9 rounded-lg text-sm text-slate-500 hover:bg-slate-100"
+          >
+            <CloseIcon /> Azzera filtri
+          </button>
+        )}
+      </div>
       {error && <p className="text-sm text-red-600 mb-2">{error}</p>}
 
       <DataTable

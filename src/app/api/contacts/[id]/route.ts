@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { getVisibility, canSeeContact } from '@/lib/visibility'
+import { getVisibility, canSeeContact, canSeeClient } from '@/lib/visibility'
 import { pickLocation } from '@/lib/geo'
-import { contactInclude, parseContactBody, toContactDTO, canEditContact } from '@/lib/contacts'
+import { contactInclude, parseContactBody, toContactDTO, canEditContact, canCreateContactOn } from '@/lib/contacts'
 
 async function load(id: string, session: any) {
   const vis = await getVisibility(session)
@@ -36,12 +36,32 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
   const location = pickLocation(body)
 
+  // cambio di cliente (o toglierlo): il nuovo cliente deve essere visibile e modificabile
+  const clientChanging = body.clientId !== undefined && (body.clientId || null) !== row.clientId
+  const newClientId: string | null = clientChanging ? body.clientId || null : row.clientId
+  if (clientChanging && newClientId) {
+    const nc = await prisma.client.findUnique({ where: { id: newClientId } })
+    if (!nc || !(await canSeeClient(vis, nc.id))) return NextResponse.json({ error: 'Cliente non trovato' }, { status: 404 })
+    if (!canCreateContactOn(session, vis, nc)) return NextResponse.json({ error: 'Non hai i permessi per spostare il contatto su questo cliente' }, { status: 403 })
+  }
+  // il principale ha senso solo dentro un cliente; cambiando cliente va riconfermato
+  const nextPrimary = !newClientId ? false : clientChanging ? parsed.data.isPrimary === true : parsed.data.isPrimary ?? row.isPrimary
+
   const updated = await prisma.$transaction(async (tx) => {
-    if (parsed.data.isPrimary) await tx.contact.updateMany({ where: { clientId: row.clientId, isPrimary: true, id: { not: row.id } }, data: { isPrimary: false } })
+    if (nextPrimary && newClientId) await tx.contact.updateMany({ where: { clientId: newClientId, isPrimary: true, id: { not: row.id } }, data: { isPrimary: false } })
+    if (clientChanging && newClientId) {
+      // task e sub-task collegati restano, ma perdono il contatto se appartengono a un altro cliente
+      // (senza cliente il contatto vale per qualunque task: non si tocca nulla)
+      const other = { OR: [{ clientId: { not: newClientId } }, { clientId: null }] }
+      await tx.task.updateMany({ where: { contactId: row.id, ...other }, data: { contactId: null } })
+      await tx.subtask.updateMany({ where: { contactId: row.id, task: other }, data: { contactId: null } })
+    }
     return tx.contact.update({
       where: { id: row.id },
       data: {
         ...parsed.data,
+        ...(clientChanging ? { clientId: newClientId } : {}),
+        isPrimary: nextPrimary,
         ...(location.address !== undefined ? { address: location.address } : {}),
         ...(location.country !== undefined ? { country: location.country } : {}),
         ...(location.province !== undefined ? { province: location.province } : {}),

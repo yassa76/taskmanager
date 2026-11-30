@@ -192,7 +192,7 @@ export default function SubtaskDetailView({ subtaskId }: { subtaskId: string }) 
 
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-6 xl:items-start">
         <div className="min-w-0">
-      <div className="bg-white border border-slate-200 rounded-xl p-5">
+      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-4">
         <div className="flex items-start justify-between gap-3 flex-wrap mb-4">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -456,12 +456,10 @@ export default function SubtaskDetailView({ subtaskId }: { subtaskId: string }) 
                   />
                 </div>
               </div>
-              {subtask.task.clientId && (
-                <div>
-                  <label className="text-xs font-medium text-slate-500">Contatto (opzionale)</label>
-                  <ContactSelect clientId={subtask.task.clientId} value={contactId} onChange={setContactId} className="mt-1" />
-                </div>
-              )}
+              <div>
+                <label className="text-xs font-medium text-slate-500">Contatto (opzionale)</label>
+                <ContactSelect clientId={subtask.task.clientId} value={contactId} onChange={setContactId} className="mt-1" />
+              </div>
               <RecurrenceFields
                 recurrence={recurrence}
                 recurrenceEnd={recurrenceEnd}

@@ -311,7 +311,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
 
       <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-6 xl:items-start">
         <div className="min-w-0">
-      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-6">
+      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-4">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
@@ -477,7 +477,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
         </div>
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-4">
         <div className="px-5 py-3 border-b border-slate-200 flex items-center justify-between">
           <h2 className="font-semibold text-slate-800">Sub-task</h2>
           <button
@@ -568,7 +568,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
         </div>
 
       {/* Riquadro separato (senza overflow-hidden) cosi' il menu degli owner non viene tagliato */}
-      <div className="bg-white border border-slate-200 rounded-xl shadow-sm mt-4">
+      <div className="bg-white border border-slate-200 rounded-xl shadow-sm mb-4">
         <p className="px-4 pt-3 text-xs font-semibold text-slate-500 uppercase">Nuovo sub-task</p>
         <ReadOnlyGuard className="flex gap-2 p-4 flex-wrap w-full">
           <input
@@ -598,7 +598,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
           >
             + Aggiungi
           </button>
-          {task?.clientId && <ContactSelect clientId={task.clientId} value={newSubContactId} onChange={setNewSubContactId} className="w-48" />}
+          {task && <ContactSelect clientId={task.clientId} value={newSubContactId} onChange={setNewSubContactId} className="w-48" />}
           <div className="w-full">
             <RecurrenceFields
               recurrence={newSubRecurrence}
@@ -708,7 +708,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
                   />
                 </div>
               </div>
-              {task?.clientId && (
+              {task && (
                 <div>
                   <label className="text-xs font-medium text-slate-500">Contatto (opzionale)</label>
                   <ContactSelect clientId={task.clientId} value={subContactId} onChange={setSubContactId} className="mt-1" />
