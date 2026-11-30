@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import ContactFormModal from './ContactFormModal'
+import DataTable, { type Column } from './DataTable'
 import { EditIcon, DeleteIcon } from './icons'
 import { useCan } from '@/lib/useCan'
 import { BTN_PRIMARY } from './PageBar'
@@ -31,6 +32,89 @@ export default function ClientContacts({ clientId }: { clientId: string }) {
     load()
   }
 
+  // il contatto principale per primo, poi per cognome
+  const sorted = [...(rows ?? [])].sort((x, y) => Number(y.isPrimary) - Number(x.isPrimary) || x.lastName.localeCompare(y.lastName) || x.firstName.localeCompare(y.firstName))
+  const dash = <span className="text-slate-300">—</span>
+  const columns: Column<ContactDTO>[] = [
+    {
+      id: 'name',
+      label: 'Nome',
+      primary: true,
+      render: (c) => (
+        <Link href={`/contacts/${c.id}`} className="text-brand-600 font-semibold hover:underline">
+          {c.firstName} {c.lastName}
+        </Link>
+      ),
+      exportValue: (c) => `${c.firstName} ${c.lastName}`
+    },
+    {
+      id: 'primary',
+      label: 'Principale',
+      render: (c) => (c.isPrimary ? <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700">Principale</span> : dash),
+      exportValue: (c) => (c.isPrimary ? 'Sì' : 'No')
+    },
+    { id: 'role', label: 'Ruolo', render: (c) => c.role?.name ?? dash, exportValue: (c) => c.role?.name },
+    {
+      id: 'email',
+      label: 'Email',
+      render: (c) =>
+        c.email ? (
+          <a href={`mailto:${c.email}`} className="hover:text-brand-600 hover:underline">
+            {c.email}
+          </a>
+        ) : (
+          dash
+        ),
+      exportValue: (c) => c.email
+    },
+    {
+      id: 'phone',
+      label: 'Telefono',
+      render: (c) =>
+        c.phone ? (
+          <a href={`tel:${c.phone}`} className="hover:text-brand-600 hover:underline">
+            {c.phone}
+          </a>
+        ) : (
+          dash
+        ),
+      exportValue: (c) => c.phone
+    },
+    { id: 'city', label: 'Città', render: (c) => c.city ?? dash, exportValue: (c) => c.city },
+    {
+      id: 'status',
+      label: 'Stato',
+      render: (c) => (
+        <span className={c.status === 'inattivo' ? 'px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700' : 'px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700'}>
+          {c.status === 'inattivo' ? 'Inattivo' : 'Attivo'}
+        </span>
+      ),
+      exportValue: (c) => (c.status === 'inattivo' ? 'Inattivo' : 'Attivo')
+    },
+    { id: 'taxCode', label: 'Codice fiscale', defaultHidden: true, render: (c) => <span className="font-mono text-xs">{c.taxCode ?? '—'}</span>, exportValue: (c) => c.taxCode },
+    { id: 'notes', label: 'Note', defaultHidden: true, render: (c) => <span className="text-xs text-slate-600 line-clamp-2">{c.notes ?? '—'}</span>, exportValue: (c) => c.notes },
+    {
+      id: 'actions',
+      label: '',
+      fixed: true,
+      align: 'right',
+      render: (c) => (
+        <span className="inline-flex gap-1">
+          {c.canEdit && (
+            <button onClick={() => setEditing(c)} title="Modifica" className="text-brand-600 hover:bg-brand-50 p-1 rounded">
+              <EditIcon />
+            </button>
+          )}
+          {c.canDelete && (
+            <button onClick={() => remove(c)} title="Elimina" className="text-red-600 hover:bg-red-50 p-1 rounded">
+              <DeleteIcon />
+            </button>
+          )}
+        </span>
+      )
+    }
+  ]
+
   return (
     <div className="bg-white border border-slate-200 rounded-xl mb-4 overflow-hidden">
       <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-100">
@@ -44,49 +128,17 @@ export default function ClientContacts({ clientId }: { clientId: string }) {
         )}
       </div>
       {error && <p className="text-sm text-red-600 px-4 py-2">{error}</p>}
-      {!rows && <p className="text-sm text-slate-400 px-4 py-3">Caricamento...</p>}
-      {rows && rows.length === 0 && <p className="text-sm text-slate-400 px-4 py-3">Nessun contatto per questo cliente.</p>}
-      {rows && rows.length > 0 && (
-        <ul className="divide-y divide-slate-100">
-          {rows.map((c) => (
-            <li key={c.id} className="px-4 py-2.5 flex items-start justify-between gap-3 text-sm">
-              <div className="min-w-0">
-                <Link href={`/contacts/${c.id}`} className="text-brand-600 font-semibold hover:underline">
-                  {c.firstName} {c.lastName}
-                </Link>
-                {c.status === 'inattivo' && <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">Inattivo</span>}
-                {c.isPrimary && <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700">Principale</span>}
-                {c.role && <span className="ml-2 text-xs text-slate-500">{c.role.name}</span>}
-                <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap gap-x-3">
-                  {c.email && (
-                    <a href={`mailto:${c.email}`} className="hover:text-brand-600 hover:underline">
-                      {c.email}
-                    </a>
-                  )}
-                  {c.phone && (
-                    <a href={`tel:${c.phone}`} className="hover:text-brand-600 hover:underline">
-                      {c.phone}
-                    </a>
-                  )}
-                  {c.city && <span>{c.city}</span>}
-                </div>
-              </div>
-              <div className="flex gap-2 shrink-0">
-                {c.canEdit && (
-                  <button onClick={() => setEditing(c)} title="Modifica" className="text-brand-600 hover:bg-brand-50 p-1 rounded">
-                    <EditIcon />
-                  </button>
-                )}
-                {c.canDelete && (
-                  <button onClick={() => remove(c)} title="Elimina" className="text-red-600 hover:bg-red-50 p-1 rounded">
-                    <DeleteIcon />
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      <DataTable
+        bare
+        tableId="client-contacts"
+        exportRows={sorted}
+        exportName="contatti-cliente"
+        columns={columns}
+        rows={sorted}
+        rowKey={(c) => c.id}
+        loading={!rows}
+        emptyText="Nessun contatto per questo cliente."
+      />
 
       {(creating || editing) && (
         <ContactFormModal

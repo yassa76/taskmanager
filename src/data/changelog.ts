@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-cliente-contatti-lista',
+    date: '2026-11-30',
+    title: 'Contatti del cliente in una lista completa',
+    description: 'Nella scheda del cliente i contatti sono ora una tabella: il principale in cima, poi ruolo, email, telefono, città e stato. Con il tasto destro sull\'intestazione si scelgono le colonne (anche codice fiscale e note) e si può esportare.',
+    tag: 'miglioramento'
+  },
+  {
     id: '2026-11-30-contatti-elenco-completo',
     date: '2026-11-30',
     title: 'Ricerca contatto esistente con tutti i dati e conteggi nelle sezioni',
