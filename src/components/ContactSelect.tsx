@@ -18,16 +18,13 @@ export default function ContactSelect({
   const [options, setOptions] = useState<{ id: string; label: string }[]>([])
 
   useEffect(() => {
-    if (!clientId) {
-      setOptions([])
-      return
-    }
     let alive = true
-    fetch(`/api/contacts?clientId=${clientId}`)
+    // i contatti del cliente + quelli senza cliente (che valgono per qualunque task)
+    fetch(`/api/contacts?forClient=${clientId ?? ''}`)
       .then((r) => (r.ok ? r.json() : []))
       .then((rows: any[]) => {
         if (!alive) return
-        const opts = rows.map((c) => ({ id: c.id, label: `${c.firstName} ${c.lastName}${c.isPrimary ? ' (principale)' : ''}` }))
+        const opts = rows.map((c) => ({ id: c.id, label: `${c.firstName} ${c.lastName}${c.isPrimary ? ' (principale)' : ''}${c.client ? '' : ' · senza cliente'}` }))
         setOptions(opts)
         // il contatto scelto non appartiene a questo cliente: si toglie
         if (value && !opts.some((o) => o.id === value)) onChange('')
@@ -43,7 +40,7 @@ export default function ContactSelect({
       value={value}
       onChange={onChange}
       options={options}
-      emptyLabel={clientId ? (options.length ? '— Nessun contatto —' : '— Nessun contatto per questo cliente —') : '— Scegli prima il cliente —'}
+      emptyLabel={options.length ? '— Nessun contatto —' : '— Nessun contatto disponibile —'}
       placeholder="Cerca contatto..."
       className={className}
     />

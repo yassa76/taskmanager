@@ -107,7 +107,8 @@ export interface ContactDTO {
   city: string | null
   isPrimary: boolean
   role: { id: string; name: string } | null
-  client: { id: string; name: string }
+  notes: string | null
+  client: { id: string; name: string } | null
   createdById: string | null
   createdAt: string
   /** il chiamante puo' modificarlo / eliminarlo (calcolato sul server con permessi e regola del cliente) */

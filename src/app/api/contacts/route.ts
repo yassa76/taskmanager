@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { getVisibility, contactWhere, canSeeClient } from '@/lib/visibility'
+import { getVisibility, contactWhere, contactScopeWhere, resolveScope, canSeeClient } from '@/lib/visibility'
 import { pickLocation } from '@/lib/geo'
 import { contactInclude, parseContactBody, toContactDTO, canCreateContactOn } from '@/lib/contacts'
 
@@ -11,9 +11,20 @@ export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 })
   const vis = await getVisibility(session)
-  const clientId = new URL(req.url).searchParams.get('clientId')
+  const sp = new URL(req.url).searchParams
+  const clientId = sp.get('clientId')
+  // forClient: i contatti scegliibili per un task di quel cliente = i suoi + quelli senza cliente (forClient vuoto = solo senza cliente)
+  const forClient = sp.get('forClient')
+  const scopeParam = sp.get('scope')
   const rows = await prisma.contact.findMany({
-    where: { AND: [contactWhere(vis), clientId ? { clientId } : {}] },
+    where: {
+      AND: [
+        contactWhere(vis),
+        clientId ? { clientId } : {},
+        forClient === null ? {} : forClient ? { OR: [{ clientId: forClient }, { clientId: null }] } : { clientId: null },
+        !scopeParam || scopeParam === 'all' ? {} : contactScopeWhere(vis, resolveScope(vis, scopeParam))
+      ]
+    },
     include: contactInclude,
     orderBy: [{ lastName: 'asc' }, { firstName: 'asc' }]
   })
@@ -27,9 +38,10 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}))
   const vis = await getVisibility(session)
 
-  const clientId = typeof body.clientId === 'string' ? body.clientId : ''
+  // il cliente e' facoltativo
+  const clientId = typeof body.clientId === 'string' && body.clientId ? body.clientId : null
   const client = clientId ? await prisma.client.findUnique({ where: { id: clientId } }) : null
-  if (!client || !(await canSeeClient(vis, client.id))) return NextResponse.json({ error: 'Cliente non trovato' }, { status: 404 })
+  if (clientId && (!client || !(await canSeeClient(vis, client.id)))) return NextResponse.json({ error: 'Cliente non trovato' }, { status: 404 })
   if (!canCreateContactOn(session, vis, client)) return NextResponse.json({ error: 'Non hai i permessi per creare contatti per questo cliente' }, { status: 403 })
 
   const parsed = parseContactBody(body)
@@ -40,7 +52,9 @@ export async function POST(req: NextRequest) {
   const location = pickLocation(body)
 
   const created = await prisma.$transaction(async (tx) => {
-    if (parsed.data.isPrimary) await tx.contact.updateMany({ where: { clientId, isPrimary: true }, data: { isPrimary: false } })
+    // il contatto principale ha senso solo dentro un cliente
+    const primary = !!clientId && !!parsed.data.isPrimary
+    if (primary) await tx.contact.updateMany({ where: { clientId, isPrimary: true }, data: { isPrimary: false } })
     return tx.contact.create({
       data: {
         firstName: parsed.data.firstName!,
@@ -49,7 +63,8 @@ export async function POST(req: NextRequest) {
         phone: parsed.data.phone ?? null,
         taxCode: parsed.data.taxCode ?? null,
         roleId: parsed.data.roleId ?? null,
-        isPrimary: !!parsed.data.isPrimary,
+        isPrimary: primary,
+        notes: parsed.data.notes ?? null,
         address: location.address ?? null,
         country: location.country ?? null,
         province: location.province ?? null,

@@ -77,7 +77,8 @@ const ENTITIES: SearchableEntity[] = [
                 { email: { contains: q, mode: 'insensitive' } },
                 { phone: { contains: q } },
                 { taxCode: { contains: q.replace(/\s+/g, ''), mode: 'insensitive' } },
-                { city: { contains: q, mode: 'insensitive' } }
+                { city: { contains: q, mode: 'insensitive' } },
+                { notes: { contains: q, mode: 'insensitive' } }
               ]
             }
           ]
@@ -88,7 +89,7 @@ const ENTITIES: SearchableEntity[] = [
       return rows.map((r) => ({
         id: r.id,
         title: `${r.firstName} ${r.lastName}`,
-        subtitle: [r.role?.name, r.client.name].filter(Boolean).join(' · ')
+        subtitle: [r.role?.name, r.client?.name].filter(Boolean).join(' · ')
       }))
     }
   },

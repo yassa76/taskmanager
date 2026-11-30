@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-contatti-note-cliente-facoltativo',
+    date: '2026-11-30',
+    title: 'Contatti: note, cliente facoltativo e barra come i Clienti',
+    description:
+      'Il contatto ha un campo Note e il cliente è facoltativo (un contatto senza cliente si può collegare a qualunque task). La lista Contatti ha la stessa barra dei Clienti, con viste I miei / Del team / Tutti e viste salvate. Nelle schede di dettaglio le sezioni hanno la stessa distanza, e nel cliente i contatti stanno prima dei task.',
+    tag: 'miglioramento'
+  },
+  {
     id: '2026-11-30-contatti',
     date: '2026-11-30',
     title: 'Contatti dei clienti',

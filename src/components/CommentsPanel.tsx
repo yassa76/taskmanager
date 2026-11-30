@@ -273,7 +273,7 @@ export default function CommentsPanel({
   }
 
   return (
-    <div id="commenti" className="bg-white border border-slate-200 rounded-xl shadow-sm mt-6 scroll-mt-20">
+    <div id="commenti" className="bg-white border border-slate-200 rounded-xl shadow-sm mb-4 scroll-mt-20">
       <div className="px-5 py-3 border-b border-slate-100">
         <h2 className="font-semibold text-slate-800">
           Commenti {comments && comments.length > 0 && <span className="text-slate-400 font-normal">({comments.length})</span>}

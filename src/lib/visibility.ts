@@ -120,7 +120,16 @@ export function clientWhere(v: Visibility): Prisma.ClientWhereInput {
 export function contactWhere(v: Visibility): Prisma.ContactWhereInput {
   if (v.contactMode === 'all') return {}
   if (v.contactMode === 'mine') return { createdById: v.userId }
-  return { client: clientWhere(v) }
+  // come il cliente: si vedono i contatti dei clienti visibili; quelli senza cliente solo a chi li ha creati
+  if (v.clientAll) return {}
+  return { OR: [{ client: clientWhere(v) }, { clientId: null, createdById: v.userId }] }
+}
+
+// Vista standard dei contatti: "miei" = creati da me, "del mio team" = creati da me o dalle persone sotto di me.
+export function contactScopeWhere(v: Visibility, scope: ViewScope): Prisma.ContactWhereInput {
+  if (scope === 'mine') return { createdById: v.userId }
+  if (scope === 'team') return { createdById: { in: v.teamIds } }
+  return {}
 }
 
 export async function canSeeContact(v: Visibility, contactId: string): Promise<boolean> {

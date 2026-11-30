@@ -31,7 +31,7 @@ export default function ContactFormModal({
 }) {
   const [roles, setRoles] = useState<RoleOpt[]>([])
   const [form, setForm] = useState({
-    clientId: contact?.client.id ?? clientId ?? '',
+    clientId: contact?.client?.id ?? clientId ?? '',
     firstName: contact?.firstName ?? '',
     lastName: contact?.lastName ?? '',
     roleId: contact?.role?.id ?? '',
@@ -42,7 +42,8 @@ export default function ContactFormModal({
     address: contact?.address ?? '',
     country: contact?.country ?? '',
     province: contact?.province ?? '',
-    city: contact?.city ?? ''
+    city: contact?.city ?? '',
+    notes: contact?.notes ?? ''
   })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -59,14 +60,13 @@ export default function ContactFormModal({
 
   async function save() {
     setError(null)
-    if (!form.clientId) return setError('Scegli il cliente')
     if (!form.firstName.trim() || !form.lastName.trim()) return setError('Nome e cognome sono obbligatori')
     if (cfError) return setError(cfError)
     setSaving(true)
     const res = await fetch(contact ? `/api/contacts/${contact.id}` : '/api/contacts', {
       method: contact ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...form, taxCode: normalizeTaxCode(form.taxCode), roleId: form.roleId || null })
+      body: JSON.stringify({ ...form, clientId: form.clientId || null, isPrimary: form.clientId ? form.isPrimary : false, taxCode: normalizeTaxCode(form.taxCode), roleId: form.roleId || null })
     })
     const data = await res.json().catch(() => ({}))
     setSaving(false)
@@ -83,17 +83,15 @@ export default function ContactFormModal({
         <fieldset disabled={readOnly} className="space-y-3 m-0 min-w-0 border-0 p-0">
           {!clientId && (
             <div>
-              <label className="text-xs font-medium text-slate-500">Cliente *</label>
-              {contact ? (
-                <input value={contact.client.name} disabled className={input} />
-              ) : (
-                <Combobox
-                  value={form.clientId}
-                  onChange={(id) => set('clientId', id)}
-                  options={(clients ?? []).map((c) => ({ id: c.id, label: c.name }))}
-                  emptyLabel="—"
-                />
-              )}
+              <label className="text-xs font-medium text-slate-500">Cliente (opzionale)</label>
+              <Combobox
+                value={form.clientId}
+                onChange={(id) => set('clientId', id)}
+                options={(clients ?? []).map((c) => ({ id: c.id, label: c.name }))}
+                emptyLabel="— Nessun cliente —"
+                placeholder="Cerca cliente..."
+                className="mt-1"
+              />
             </div>
           )}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -119,7 +117,7 @@ export default function ContactFormModal({
               </select>
             </div>
             <label className="flex items-center gap-2 text-sm text-slate-700 h-9">
-              <input type="checkbox" checked={form.isPrimary} onChange={(e) => set('isPrimary', e.target.checked)} className="accent-brand-600" />
+              <input type="checkbox" checked={form.isPrimary && !!form.clientId} disabled={!form.clientId} onChange={(e) => set('isPrimary', e.target.checked)} className="accent-brand-600" />
               Contatto principale del cliente
             </label>
           </div>
@@ -148,6 +146,10 @@ export default function ContactFormModal({
             value={{ address: form.address, country: form.country, province: form.province, city: form.city }}
             onChange={(loc) => setForm((f) => ({ ...f, ...loc }))}
           />
+          <div>
+            <label className="text-xs font-medium text-slate-500">Note</label>
+            <textarea value={form.notes} onChange={(e) => set('notes', e.target.value)} rows={4} maxLength={5000} className={input} />
+          </div>
         </fieldset>
         {error && <p className="text-sm text-red-600 mt-3">{error}</p>}
         <div className="flex justify-end gap-2 mt-5">

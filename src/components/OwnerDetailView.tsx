@@ -280,7 +280,7 @@ export default function OwnerDetailView({ ownerId }: { ownerId: string }) {
     <div>
       <Breadcrumbs items={[{ label: 'Team', href: '/team' }, { label: owner.name || owner.email }]} />
 
-      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-6 flex items-center gap-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-5 mb-4 flex items-center gap-4">
         {owner.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={owner.image} alt="" className="w-14 h-14 rounded-full" />
@@ -308,7 +308,7 @@ export default function OwnerDetailView({ ownerId }: { ownerId: string }) {
         <KpiCard label="Sub-task in ritardo" value={kpi.overdueSubtasks} accent="text-red-600" />
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-6">
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-4">
         <div className="px-5 py-3 border-b border-slate-200">
           <h2 className="font-semibold text-slate-800">Task assegnati</h2>
         </div>
@@ -372,7 +372,7 @@ export default function OwnerDetailView({ ownerId }: { ownerId: string }) {
         />
       </div>
 
-      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+      <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-4">
         <div className="px-5 py-3 border-b border-slate-200">
           <h2 className="font-semibold text-slate-800">Sub-task</h2>
         </div>

@@ -31,7 +31,7 @@ export default function ClientContacts({ clientId }: { clientId: string }) {
   }
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl mb-6 overflow-hidden">
+    <div className="bg-white border border-slate-200 rounded-xl mb-4 overflow-hidden">
       <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-100">
         <h2 className="font-semibold text-slate-800">
           Contatti {rows ? <span className="text-slate-400 font-normal">({rows.length})</span> : null}
