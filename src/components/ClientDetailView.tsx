@@ -1,6 +1,7 @@
 'use client'
 
 import ClientContacts from './ClientContacts'
+import DateText from './DateText'
 import { formatNumber } from '@/lib/formatNumber'
 import { BTN_PRIMARY } from './PageBar'
 import { CheckboxIcon, ArrowLeftIcon, ArrowRightIcon, RefreshIcon, WarningIcon, PinIcon, EditIcon, DeleteIcon } from './icons'
@@ -190,17 +191,7 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
       id: 'endDate',
       exportValue: (r) => r.endDate ? formatDate(r.endDate) : '',
       label: 'Scadenza',
-      render: (t) => (
-        <span
-          className={clsx(
-            t.endDate && new Date(t.endDate) < new Date() && t.status !== 'completato' && t.status !== 'annullato'
-              ? 'text-red-600 font-semibold'
-              : ''
-          )}
-        >
-          {t.endDate ? formatDate(t.endDate) : '—'}
-        </span>
-      )
+      render: (t) => <DateText value={t.endDate} overdue={!!(t.endDate && new Date(t.endDate) < new Date() && t.status !== 'completato' && t.status !== 'annullato')} />
     },
     {
       id: 'status',
@@ -291,7 +282,7 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
               ) : (
                 ''
               )}{' '}
-              il {formatDate(client.createdAt)}
+              il <DateText value={client.createdAt} plain />
             </p>
           </div>
           <div className="flex gap-2 shrink-0">

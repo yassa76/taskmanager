@@ -1,6 +1,7 @@
 'use client'
 
 import ContactSelect from './ContactSelect'
+import DateText from './DateText'
 import { formatNumber } from '@/lib/formatNumber'
 import { CheckboxIcon, ArrowLeftIcon, ArrowRightIcon, RefreshIcon, EditIcon, DeleteIcon, IconSelectWrap, UserIcon, CalendarIcon, RepeatIcon, PlayIcon, CheckIcon, SubArrowIcon, WarningIcon } from './icons'
 import { useEffect, useState, useCallback } from 'react'
@@ -262,14 +263,14 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
       )
     },
     { id: 'startDate',
-      exportValue: (r) => r.startDate ? formatDate(r.startDate) : '', label: 'Data inizio', render: (s) => (s.startDate ? formatDate(s.startDate) : '—') },
+      exportValue: (r) => r.startDate ? formatDate(r.startDate) : '', label: 'Data inizio', render: (s) => <DateText value={s.startDate} /> },
     {
       id: 'endDate',
       exportValue: (r) => r.endDate ? formatDate(r.endDate) : '',
       label: 'Data scadenza',
       render: (s) => {
-        const overdue = s.endDate && new Date(s.endDate) < new Date() && s.status !== 'completato' && s.status !== 'annullato'
-        return <span className={clsx(overdue ? 'text-red-600 font-semibold' : 'text-slate-700')}>{s.endDate ? formatDate(s.endDate) : '—'}</span>
+        const overdue = !!(s.endDate && new Date(s.endDate) < new Date() && s.status !== 'completato' && s.status !== 'annullato')
+        return <DateText value={s.endDate} overdue={overdue} />
       }
     },
     {
@@ -344,7 +345,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
               ) : (
                 ''
               )}{' '}
-              il {formatDate(task.createdAt)}
+              il <DateText value={task.createdAt} plain />
             </p>
             {task.description && <p className="text-slate-500 text-sm mt-2">{task.description}</p>}
           </div>
@@ -438,20 +439,12 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
           </div>
           <div>
             <p className="text-xs text-slate-400 uppercase">Data avvio</p>
-            <p className="text-slate-700">{task.startDate ? formatDate(task.startDate) : '—'}</p>
+            <p><DateText value={task.startDate} /></p>
           </div>
           <div>
             <p className="text-xs text-slate-400 uppercase">Data di scadenza</p>
             <div className="flex items-center gap-2">
-            <p
-                className={clsx(
-                  task.endDate && new Date(task.endDate) < new Date() && task.status !== 'completato' && task.status !== 'annullato'
-                    ? 'text-red-600 font-semibold'
-                    : 'text-slate-700'
-                )}
-              >
-                {task.endDate ? formatDate(task.endDate) : '—'}
-              </p>
+            <p><DateText value={task.endDate} overdue={!!(task.endDate && new Date(task.endDate) < new Date() && task.status !== 'completato' && task.status !== 'annullato')} /></p>
               <ReadOnlyGuard className="inline-flex">
 <IconSelectWrap title="Cambia scadenza" icon={<CalendarIcon />}>
 <input

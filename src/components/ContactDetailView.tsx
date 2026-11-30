@@ -1,13 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import DateText from './DateText'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import Breadcrumbs from './Breadcrumbs'
 import ContactFormModal from './ContactFormModal'
 import ActivityLogPanel from './ActivityLogPanel'
 import { EditIcon, DeleteIcon } from './icons'
-import { formatDate } from '@/lib/formatDate'
 import { countryLabel } from '@/lib/geoShared'
 import type { ContactDTO } from '@/types'
 
@@ -90,7 +90,7 @@ export default function ContactDetailView({ contactId }: { contactId: string }) 
                     {contact.status === 'inattivo' ? 'Inattivo' : 'Attivo'}
                   </span>
                 </div>
-                <p className="text-xs text-slate-400">Creato il {formatDate(contact.createdAt)}</p>
+                <p className="text-xs text-slate-400">Creato il <DateText value={contact.createdAt} plain /></p>
               </div>
               <div className="flex gap-2 shrink-0">
                 {contact.canEdit && (
@@ -154,7 +154,7 @@ export default function ContactDetailView({ contactId }: { contactId: string }) 
                     <Link href={`/tasks/${t.id}`} className="text-brand-600 hover:underline font-medium truncate">
                       {t.title}
                     </Link>
-                    <span className="text-xs text-slate-500 shrink-0">{[t.subtitle, t.endDate ? formatDate(t.endDate) : null].filter(Boolean).join(' · ')}</span>
+                    <span className="text-xs text-slate-500 shrink-0">{t.subtitle}{t.subtitle && t.endDate ? ' · ' : ''}{t.endDate && <DateText value={t.endDate} plain />}</span>
                   </li>
                 ))}
               </ul>
@@ -176,7 +176,7 @@ export default function ContactDetailView({ contactId }: { contactId: string }) 
                     <Link href={`/subtasks/${s.id}`} className="text-brand-600 hover:underline font-medium truncate">
                       {s.title}
                     </Link>
-                    <span className="text-xs text-slate-500 shrink-0">{[s.subtitle, s.endDate ? formatDate(s.endDate) : null].filter(Boolean).join(' · ')}</span>
+                    <span className="text-xs text-slate-500 shrink-0">{s.subtitle}{s.subtitle && s.endDate ? ' · ' : ''}{s.endDate && <DateText value={s.endDate} plain />}</span>
                   </li>
                 ))}
               </ul>

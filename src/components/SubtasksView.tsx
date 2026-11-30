@@ -1,6 +1,7 @@
 'use client'
 
 import { formatNumber } from '@/lib/formatNumber'
+import DateText from './DateText'
 import { CheckboxIcon, ArrowLeftIcon, ArrowRightIcon, RefreshIcon, WarningIcon} from './icons'
 import { filterSelectClass } from '@/lib/ui'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -178,23 +179,13 @@ export default function SubtasksView() {
         </Link>
       )
     },
-    { id: 'startDate', label: 'Data avvio', sortKey: 'startDate', exportValue: (r) => formatDate(r.startDate), render: (r) => formatDate(r.startDate) },
+    { id: 'startDate', label: 'Data avvio', sortKey: 'startDate', exportValue: (r) => formatDate(r.startDate), render: (r) => <DateText value={r.startDate} /> },
     {
       id: 'endDate',
       label: 'Scadenza',
       sortKey: 'endDate',
       exportValue: (r) => formatDate(r.endDate),
-      render: (r) => (
-        <span
-          className={clsx(
-            r.endDate && new Date(r.endDate) < new Date() && r.status !== 'completato' && r.status !== 'annullato'
-              ? 'text-red-600 font-semibold'
-              : ''
-          )}
-        >
-          {formatDate(r.endDate)}
-        </span>
-      )
+      render: (r) => <DateText value={r.endDate} overdue={!!(r.endDate && new Date(r.endDate) < new Date() && r.status !== 'completato' && r.status !== 'annullato')} />
     },
     {
       id: 'status',

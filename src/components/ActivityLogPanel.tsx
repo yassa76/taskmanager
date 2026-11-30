@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { formatDateTime } from '@/lib/locale'
 import Link from 'next/link'
 import { getInitials } from '@/lib/initials'
 
@@ -82,7 +83,7 @@ export default function ActivityLogPanel({
                       {l.actionLabel}
                     </span>
                     <span className="text-xs text-slate-400">
-                      {l.userName || 'Sistema'} · {l.createdAt.slice(0, 10)} {l.createdAt.slice(11, 16)}
+                      {l.userName || 'Sistema'} · <span className="tabular-nums">{formatDateTime(l.createdAt)}</span>
                     </span>
                   </div>
                   {l.detail && <p className="text-slate-600 mt-1">{l.detail}</p>}

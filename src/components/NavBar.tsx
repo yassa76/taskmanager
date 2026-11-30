@@ -18,8 +18,8 @@ const links = [
   { href: '/tasks', label: 'Task' },
   { href: '/clients', label: 'Clienti' },
   { href: '/contacts', label: 'Contatti' },
-  { href: '/team', label: 'Utenti' },
-  { href: '/reports', label: 'Report & KPI' }
+  { href: '/reports', label: 'Report & KPI' },
+  { href: '/team', label: 'Utenti' }
 ]
 
 export default function NavBar() {
