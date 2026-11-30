@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { getVisibility, canSeeTask, canSeeSubtaskById, canSeeClient } from '@/lib/visibility'
+import { getVisibility, canSeeTask, canSeeSubtaskById, canSeeClient, canSeeContact } from '@/lib/visibility'
 
 const ACTION_LABELS: Record<string, string> = {
   creato: 'Creato',
   stato: 'Stato modificato',
   owner: 'Owner riassegnato',
-  eliminato: 'Eliminato'
+  eliminato: 'Eliminato',
+  modificato: 'Modificato'
 }
 
 export async function GET(req: NextRequest) {
@@ -31,7 +32,9 @@ export async function GET(req: NextRequest) {
           ? await canSeeSubtaskById(vis, entityId)
           : entityType === 'client'
             ? await canSeeClient(vis, entityId)
-            : true
+            : entityType === 'contact'
+              ? await canSeeContact(vis, entityId)
+              : true
     if (!visible) return NextResponse.json({ error: 'Non trovato' }, { status: 404 })
   }
 

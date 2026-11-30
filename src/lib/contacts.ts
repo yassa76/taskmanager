@@ -25,6 +25,7 @@ export interface ContactInput {
   phone: string | null
   taxCode: string | null
   notes: string | null
+  status: 'attivo' | 'inattivo'
   roleId: string | null
   isPrimary: boolean
 }
@@ -50,6 +51,7 @@ export function parseContactBody(body: any, partial = false): { data: Partial<Co
   }
   if (body.phone !== undefined) data.phone = clean(body.phone, 40)
   if (body.notes !== undefined) data.notes = clean(body.notes, 5000)
+  if (body.status !== undefined) data.status = body.status === 'inattivo' ? 'inattivo' : 'attivo'
   if (body.taxCode !== undefined) {
     const err = validateTaxCode(body.taxCode)
     if (err) return { data, error: err }
@@ -91,6 +93,7 @@ export function toContactDTO(c: any, session: any, vis: Visibility): ContactDTO 
     phone: c.phone ?? null,
     taxCode: c.taxCode ?? null,
     notes: c.notes ?? null,
+    status: c.status === 'inattivo' ? 'inattivo' : 'attivo',
     address: c.address ?? null,
     country: c.country ?? null,
     province: c.province ?? null,

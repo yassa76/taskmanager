@@ -12,6 +12,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-contatti-scheda-stato',
+    date: '2026-11-30',
+    title: 'Contatti: scheda di dettaglio, stato e azioni di gruppo',
+    description:
+      'Cliccando il nome di un contatto si apre la sua scheda, con dati, note, task e sub-task collegati e registro modifiche. Il contatto ha uno stato Attivo/Inattivo (gli inattivi non compaiono nella scelta sui task). Nella lista puoi selezionare più contatti per cambiare stato, ruolo o eliminarli, e la colonna Principale è disponibile con il tasto destro. Nel nuovo task puoi scegliere il contatto anche per ogni sub-task.',
+    tag: 'novità'
+  },
+  {
     id: '2026-11-30-contatti-note-cliente-facoltativo',
     date: '2026-11-30',
     title: 'Contatti: note, cliente facoltativo e barra come i Clienti',

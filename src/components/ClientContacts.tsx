@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import ContactFormModal from './ContactFormModal'
 import { EditIcon, DeleteIcon } from './icons'
 import { useCan } from '@/lib/useCan'
@@ -50,9 +51,10 @@ export default function ClientContacts({ clientId }: { clientId: string }) {
           {rows.map((c) => (
             <li key={c.id} className="px-4 py-2.5 flex items-start justify-between gap-3 text-sm">
               <div className="min-w-0">
-                <button onClick={() => setEditing(c)} className="font-medium text-slate-800 hover:text-brand-600 hover:underline text-left">
+                <Link href={`/contacts/${c.id}`} className="font-medium text-slate-800 hover:text-brand-600 hover:underline text-left">
                   {c.firstName} {c.lastName}
-                </button>
+                </Link>
+                {c.status === 'inattivo' && <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700">Inattivo</span>}
                 {c.isPrimary && <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700">Principale</span>}
                 {c.role && <span className="ml-2 text-xs text-slate-500">{c.role.name}</span>}
                 <div className="text-xs text-slate-500 mt-0.5 flex flex-wrap gap-x-3">

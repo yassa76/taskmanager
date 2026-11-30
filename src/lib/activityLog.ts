@@ -1,7 +1,7 @@
 import { prisma } from './prisma'
 
-export type ActivityEntityType = 'task' | 'subtask' | 'client'
-export type ActivityAction = 'creato' | 'stato' | 'owner' | 'eliminato' | 'scadenza'
+export type ActivityEntityType = 'task' | 'subtask' | 'client' | 'contact'
+export type ActivityAction = 'creato' | 'stato' | 'owner' | 'eliminato' | 'scadenza' | 'modificato'
 
 /**
  * Scrive una riga nel log attivita'. Non blocca mai l'operazione principale:

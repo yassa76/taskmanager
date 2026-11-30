@@ -404,7 +404,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
           <div>
             <p className="text-xs text-slate-400 uppercase">Contatto</p>
             {task.contactId ? (
-              <Link href={`/contacts?open=${task.contactId}`} className="text-brand-600 font-medium hover:underline">
+              <Link href={`/contacts/${task.contactId}`} className="text-brand-600 font-medium hover:underline">
                 {task.contactName}
               </Link>
             ) : (

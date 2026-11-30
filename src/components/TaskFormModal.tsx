@@ -43,7 +43,7 @@ export default function TaskFormModal({
   const [contactId, setContactId] = useState(task?.contactId || '')
   const [status, setStatus] = useState(task?.statusOverride || 'auto')
   const [subtasks, setSubtasks] = useState<
-    { title: string; ownerId: string; endDate: string; recurrence: string; recurrenceEnd: string }[]
+    { title: string; ownerId: string; endDate: string; recurrence: string; recurrenceEnd: string; contactId: string }[]
   >([])
   const [saving, setSaving] = useState(false)
 
@@ -93,10 +93,10 @@ export default function TaskFormModal({
   }
 
   function addSubtask() {
-    setSubtasks((s) => [...s, { title: '', ownerId, endDate: '', recurrence: '', recurrenceEnd: '' }])
+    setSubtasks((s) => [...s, { title: '', ownerId, endDate: '', recurrence: '', recurrenceEnd: '', contactId: '' }])
   }
 
-  function updateSubtask(i: number, field: 'title' | 'ownerId' | 'endDate' | 'recurrence' | 'recurrenceEnd', value: string) {
+  function updateSubtask(i: number, field: 'title' | 'ownerId' | 'endDate' | 'recurrence' | 'recurrenceEnd' | 'contactId', value: string) {
     setSubtasks((s) => s.map((st, idx) => (idx === i ? { ...st, [field]: value } : st)))
   }
 
@@ -126,6 +126,7 @@ export default function TaskFormModal({
                 title: s.title,
                 ownerId: s.ownerId,
                 endDate: s.endDate,
+                contactId: s.contactId || null,
                 recurrence: s.recurrence || null,
                 recurrenceEndDate: s.recurrence && s.recurrenceEnd ? s.recurrenceEnd : null
               }))
@@ -304,6 +305,7 @@ export default function TaskFormModal({
                       placeholder="Cerca owner..."
                       className="w-36"
                     />
+                    <ContactSelect clientId={clientId || null} value={s.contactId} onChange={(id) => updateSubtask(i, 'contactId', id)} className="w-40" />
                     <input
                       type="date"
                       value={s.endDate}

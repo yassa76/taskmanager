@@ -143,6 +143,7 @@ model Contact {
   roleId      String?
   role        ContactRole? @relation(fields: [roleId], references: [id], onDelete: SetNull)
   notes       String?      // note libere
+  status      String       @default("attivo") // "attivo" | "inattivo": se inattivo, non selezionabile per nuovi task
   clientId    String?      // facoltativo: un contatto puo' non avere (ancora) un cliente
   client      Client?      @relation(fields: [clientId], references: [id], onDelete: Cascade)
   createdById String?

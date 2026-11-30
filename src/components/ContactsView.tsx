@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { useSearchParams, useRouter } from 'next/navigation'
 import DataTable, { type Column } from './DataTable'
 import ContactFormModal from './ContactFormModal'
 import PageBar, { BTN, BTN_PRIMARY } from './PageBar'
@@ -17,11 +16,9 @@ import type { ContactDTO } from '@/types'
 
 const PAGE_SIZE = 25
 
-type SortKey = 'name' | 'client' | 'role' | 'city'
+type SortKey = 'name' | 'client' | 'role' | 'city' | 'status' | 'primary'
 
 export default function ContactsView() {
-  const params = useSearchParams()
-  const router = useRouter()
   const canCreate = useCan('contact', 'create')
   const [rows, setRows] = useState<ContactDTO[]>([])
   const [loading, setLoading] = useState(true)
@@ -29,6 +26,10 @@ export default function ContactsView() {
   const [search, setSearch] = useState('')
   const [clientFilter, setClientFilter] = useState('')
   const [roleFilter, setRoleFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [bulkBusy, setBulkBusy] = useState(false)
+  const [roleOptions, setRoleOptions] = useState<{ id: string; name: string }[]>([])
   const [sortKey, setSortKey] = useState<SortKey>('name')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [page, setPage] = useState(1)
@@ -50,6 +51,7 @@ export default function ContactsView() {
         setSearch(f.search || '')
         setClientFilter(f.client || '')
         setRoleFilter(f.role || '')
+        setStatusFilter(f.status || '')
         if (isViewScope(f.scope)) setScopeSel(f.scope)
       }
     } catch {}
@@ -58,9 +60,9 @@ export default function ContactsView() {
   useEffect(() => {
     if (!restored) return
     try {
-      sessionStorage.setItem('contactsFilters', JSON.stringify({ search, client: clientFilter, role: roleFilter, scope: scopeSel }))
+      sessionStorage.setItem('contactsFilters', JSON.stringify({ search, client: clientFilter, role: roleFilter, status: statusFilter, scope: scopeSel }))
     } catch {}
-  }, [restored, search, clientFilter, roleFilter, scopeSel])
+  }, [restored, search, clientFilter, roleFilter, statusFilter, scopeSel])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -73,13 +75,12 @@ export default function ContactsView() {
     load()
   }, [load])
 
-  // arrivo dalla ricerca globale: /contacts?open=ID apre la scheda
-  const openId = params?.get('open')
   useEffect(() => {
-    if (!openId || rows.length === 0) return
-    const c = rows.find((r) => r.id === openId)
-    if (c) setEditing(c)
-  }, [openId, rows])
+    fetch('/api/settings/contact-roles')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setRoleOptions(d.roles ?? []))
+      .catch(() => {})
+  }, [])
 
   const roleNames = useMemo(() => Array.from(new Set(rows.map((r) => r.role?.name).filter(Boolean) as string[])).sort(), [rows])
 
@@ -88,16 +89,17 @@ export default function ContactsView() {
     const out = rows.filter((c) => {
       if (clientFilter === '__none' ? !!c.client : clientFilter && c.client?.id !== clientFilter) return false
       if (roleFilter && c.role?.name !== roleFilter) return false
+      if (statusFilter && c.status !== statusFilter) return false
       if (!q) return true
       return [c.firstName, c.lastName, c.email, c.phone, c.taxCode, c.city, c.client?.name].some((v) => (v ?? '').toLowerCase().includes(q))
     })
     const val = (c: ContactDTO) =>
-      sortKey === 'name' ? `${c.lastName} ${c.firstName}` : sortKey === 'client' ? c.client?.name ?? '' : sortKey === 'role' ? c.role?.name ?? '' : c.city ?? ''
+      sortKey === 'name' ? `${c.lastName} ${c.firstName}` : sortKey === 'client' ? c.client?.name ?? '' : sortKey === 'role' ? c.role?.name ?? '' : sortKey === 'status' ? c.status : sortKey === 'primary' ? (c.isPrimary ? '0' : '1') : c.city ?? ''
     out.sort((a, b) => val(a).localeCompare(val(b), 'it', { sensitivity: 'base' }) * (sortDir === 'asc' ? 1 : -1))
     return out
-  }, [rows, search, clientFilter, roleFilter, sortKey, sortDir])
+  }, [rows, search, clientFilter, roleFilter, statusFilter, sortKey, sortDir])
 
-  useEffect(() => setPage(1), [search, clientFilter, roleFilter])
+  useEffect(() => setPage(1), [search, clientFilter, roleFilter, statusFilter])
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
@@ -107,6 +109,20 @@ export default function ContactsView() {
       setSortKey(k)
       setSortDir('asc')
     }
+  }
+
+  // Azione di gruppo: stato, ruolo o eliminazione dei selezionati; riporta quanti non sono stati modificati (permessi).
+  async function bulk(body: Record<string, unknown>) {
+    const ids = Array.from(selected)
+    if (ids.length === 0) return
+    setBulkBusy(true)
+    const res = await fetch('/api/contacts/bulk', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids, ...body }) })
+    const data = await res.json().catch(() => ({}))
+    setBulkBusy(false)
+    setSelected(new Set())
+    if (!res.ok) setError(data.error || 'Errore')
+    else if (data.failed > 0) alert(`${data.failed} contatti su ${ids.length} non sono stati modificati (permessi insufficienti o errore).`)
+    load()
   }
 
   async function remove(c: ContactDTO) {
@@ -123,12 +139,30 @@ export default function ContactsView() {
       sortKey: 'name',
       primary: true,
       render: (c) => (
-        <button onClick={() => setEditing(c)} className="font-medium text-slate-800 hover:text-brand-600 hover:underline text-left">
+        <Link href={`/contacts/${c.id}`} className="font-medium text-slate-800 hover:text-brand-600 hover:underline text-left">
           {c.lastName} {c.firstName}
-          {c.isPrimary && <span className="ml-2 px-2 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700">Principale</span>}
-        </button>
+        </Link>
       ),
       exportValue: (c) => `${c.firstName} ${c.lastName}`
+    },
+    {
+      id: 'status',
+      label: 'Stato',
+      sortKey: 'status',
+      render: (c) => (
+        <span className={c.status === 'inattivo' ? 'px-2 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-700' : 'px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-700'}>
+          {c.status === 'inattivo' ? 'Inattivo' : 'Attivo'}
+        </span>
+      ),
+      exportValue: (c) => (c.status === 'inattivo' ? 'Inattivo' : 'Attivo')
+    },
+    {
+      id: 'primary',
+      label: 'Principale',
+      sortKey: 'primary',
+      defaultHidden: true,
+      render: (c) => (c.isPrimary ? <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-brand-50 text-brand-700">Principale</span> : <span className="text-slate-300">—</span>),
+      exportValue: (c) => (c.isPrimary ? 'Sì' : 'No')
     },
     {
       id: 'client',
@@ -202,7 +236,7 @@ export default function ContactsView() {
         left={
           <SavedViews
             page="contacts"
-            current={{ scope, search, client: clientFilter, role: roleFilter }}
+            current={{ scope, search, client: clientFilter, role: roleFilter, status: statusFilter }}
             scopes={scopes}
             scope={scope}
             onScope={(v) => {
@@ -214,6 +248,7 @@ export default function ContactsView() {
               setSearch(d?.search || '')
               setClientFilter(d?.client || '')
               setRoleFilter(d?.role || '')
+              setStatusFilter(d?.status || '')
               setPage(1)
             }}
           />
@@ -249,18 +284,24 @@ export default function ContactsView() {
             </option>
           ))}
         </select>
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className={filterSelectClass(statusFilter)}>
+          <option value="">Tutti gli stati</option>
+          <option value="attivo">Attivo</option>
+          <option value="inattivo">Inattivo</option>
+        </select>
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cerca per nome, email, telefono, codice fiscale..."
           className="border border-slate-200 rounded-lg px-3 h-9 text-sm flex-1 min-w-[180px]"
         />
-        {(search || clientFilter || roleFilter) && (
+        {(search || clientFilter || roleFilter || statusFilter) && (
           <button
             onClick={() => {
               setSearch('')
               setClientFilter('')
               setRoleFilter('')
+              setStatusFilter('')
             }}
             className="px-3 h-9 rounded-lg text-sm text-slate-500 hover:bg-slate-100"
           >
@@ -269,6 +310,38 @@ export default function ContactsView() {
         )}
       </div>
       {error && <p className="text-sm text-red-600 mb-2">{error}</p>}
+
+      {selected.size > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-sm">
+          <span className="font-medium text-brand-700">{selected.size} selezionati</span>
+          <select disabled={bulkBusy} value="" onChange={(e) => e.target.value && bulk({ status: e.target.value })} className="border border-slate-300 rounded-lg px-2 py-1.5 bg-white" aria-label="Cambia stato">
+            <option value="">Cambia stato…</option>
+            <option value="attivo">Attivo</option>
+            <option value="inattivo">Inattivo</option>
+          </select>
+          <select disabled={bulkBusy} value="" onChange={(e) => e.target.value && bulk({ roleId: e.target.value === '__none' ? null : e.target.value })} className="border border-slate-300 rounded-lg px-2 py-1.5 bg-white" aria-label="Cambia ruolo">
+            <option value="">Cambia ruolo…</option>
+            <option value="__none">— Nessun ruolo —</option>
+            {roleOptions.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+          <button
+            disabled={bulkBusy}
+            onClick={() => {
+              if (confirm(`Eliminare ${selected.size} contatti? I task e sub-task collegati restano, senza contatto.`)) bulk({ delete: true })
+            }}
+            className="px-3 py-1.5 rounded-lg border border-red-300 text-red-700 bg-white hover:bg-red-50"
+          >
+            Elimina
+          </button>
+          <button onClick={() => setSelected(new Set())} className="ml-auto text-xs text-slate-500 hover:text-brand-600">
+            Deseleziona
+          </button>
+        </div>
+      )}
 
       <DataTable
         tableId="contacts"
@@ -280,6 +353,8 @@ export default function ContactsView() {
         sortKey={sortKey}
         sortDir={sortDir}
         onSort={(k) => toggleSort(k as SortKey)}
+        selected={selected}
+        onSelectedChange={setSelected}
         loading={loading}
         emptyText={rows.length === 0 ? 'Nessun contatto ancora.' : 'Nessun contatto trovato con questi filtri.'}
       />
@@ -308,12 +383,10 @@ export default function ContactsView() {
           onClose={() => {
             setCreating(false)
             setEditing(null)
-            if (openId) router.replace('/contacts')
           }}
           onSaved={() => {
             setCreating(false)
             setEditing(null)
-            if (openId) router.replace('/contacts')
             load()
           }}
         />

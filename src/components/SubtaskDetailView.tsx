@@ -295,7 +295,7 @@ export default function SubtaskDetailView({ subtaskId }: { subtaskId: string }) 
           <div>
             <p className="text-xs text-slate-400 uppercase">Contatto</p>
             {subtask.contactId ? (
-              <Link href={`/contacts?open=${subtask.contactId}`} className="text-brand-600 font-medium hover:underline">
+              <Link href={`/contacts/${subtask.contactId}`} className="text-brand-600 font-medium hover:underline">
                 {subtask.contactName}
               </Link>
             ) : (
