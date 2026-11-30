@@ -187,6 +187,7 @@ export default function OwnerDetailView({ ownerId }: { ownerId: string }) {
     {
       id: 'endDate',
       exportValue: (r) => formatDate(r.endDate),
+      sortValue: (r) => r.endDate ?? null,
       label: 'Scadenza',
       render: (t) => <DateText value={t.endDate} overdue={t.overdue} />
     },
@@ -257,6 +258,7 @@ export default function OwnerDetailView({ ownerId }: { ownerId: string }) {
     {
       id: 'endDate',
       exportValue: (r) => formatDate(r.endDate),
+      sortValue: (r) => r.endDate ?? null,
       label: 'Scadenza',
       render: (s) => <DateText value={s.endDate} overdue={s.overdue} />
     },
@@ -364,6 +366,7 @@ export default function OwnerDetailView({ ownerId }: { ownerId: string }) {
 
         <DataTable
           bare
+          localSort
           exportName="task-persona"
           tableId="owner-tasks"
           columns={taskColumns}
@@ -429,6 +432,7 @@ export default function OwnerDetailView({ ownerId }: { ownerId: string }) {
         </div>
         <DataTable
           bare
+          localSort
           exportName="subtask-persona"
           tableId="owner-subtasks"
           columns={subColumns}
