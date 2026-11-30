@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { isContactRoleItem } from '@/lib/valueLists'
+import { isItemOfList } from '@/lib/valueLists'
 import { planContactDelete } from '@/lib/deleteRules'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
   const hasRole = body.roleId !== undefined
   const roleId: string | null = typeof body.roleId === 'string' && body.roleId ? body.roleId : null
   if (!wantsDelete && status === undefined && !hasRole) return NextResponse.json({ error: 'Nessuna azione richiesta' }, { status: 400 })
-  if (roleId && !(await isContactRoleItem(roleId))) {
+  if (roleId && !(await isItemOfList('contact_role', roleId, { activeOnly: true }))) {
     return NextResponse.json({ error: 'Ruolo del contatto non valido' }, { status: 400 })
   }
 

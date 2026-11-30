@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { isContactRoleItem } from '@/lib/valueLists'
+import { isItemOfList } from '@/lib/valueLists'
 import { planContactDelete } from '@/lib/deleteRules'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -43,7 +43,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const body = await req.json().catch(() => ({}))
   const parsed = parseContactBody(body, true)
   if (parsed.error) return NextResponse.json({ error: parsed.error }, { status: 400 })
-  if (parsed.data.roleId && !(await isContactRoleItem(parsed.data.roleId))) {
+  if (parsed.data.roleId && parsed.data.roleId !== row.roleId && !(await isItemOfList('contact_role', parsed.data.roleId, { activeOnly: true }))) {
     return NextResponse.json({ error: 'Ruolo del contatto non valido' }, { status: 400 })
   }
   const location = pickLocation(body)

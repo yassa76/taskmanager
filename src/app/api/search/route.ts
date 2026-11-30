@@ -55,10 +55,10 @@ const ENTITIES: SearchableEntity[] = [
     search: async (q, vis) => {
       const rows = await prisma.client.findMany({
         where: { name: { contains: q, mode: 'insensitive' }, AND: [visClientWhere(vis)] },
-        select: { id: true, name: true, industry: true },
+        select: { id: true, name: true, industryItem: { select: { code: true, labels: true } } },
         take: 6
       })
-      return rows.map((r) => ({ id: r.id, title: r.name, subtitle: r.industry ?? undefined }))
+      return rows.map((r) => ({ id: r.id, title: r.name, subtitle: labelOfItem(r.industryItem) ?? undefined }))
     }
   },
   {

@@ -67,6 +67,8 @@ export default function ClientsView() {
   const PAGE_SIZE = 20
   const [search, setSearch] = useState('')
   const [industryFilter, setIndustryFilter] = useState('')
+  // le viste salvate prima delle liste valori avevano il codice (GPS...): si ricava la voce corrispondente
+  const industryFilterId = industryItems.find((i) => i.id === industryFilter || i.code === industryFilter)?.id ?? industryFilter
   const [countryFilter, setCountryFilter] = useState('')
   const [regionFilter, setRegionFilter] = useState('')
   const [cityFilter, setCityFilter] = useState('')
@@ -140,9 +142,9 @@ export default function ClientsView() {
   const baseClients = useMemo(() => {
     return clients
       .filter((c) => !search || c.name.toLowerCase().includes(search.toLowerCase()))
-      .filter((c) => !industryFilter || c.industry === industryFilter)
+      .filter((c) => !industryFilter || c.industry === industryFilterId)
       .filter((c) => !statusFilter || c.status === statusFilter)
-  }, [clients, search, industryFilter, statusFilter])
+  }, [clients, search, industryFilterId, statusFilter])
 
   const filteredClients = useMemo(() => {
     return baseClients
@@ -228,8 +230,8 @@ export default function ClientsView() {
           bv = b.name.toLowerCase()
           break
         case 'industry':
-          av = (a.industry || '').toLowerCase()
-          bv = (b.industry || '').toLowerCase()
+          av = industryLabel(a.industry).toLowerCase()
+          bv = industryLabel(b.industry).toLowerCase()
           break
         case 'country':
           av = countryLabel(a.country).toLowerCase()
@@ -472,13 +474,13 @@ export default function ClientsView() {
       {view === 'table' && (
       <div className="bg-white border border-slate-200 rounded-xl p-3 flex flex-wrap items-center gap-2 mb-4">
         <select
-          value={industryFilter}
+          value={industryFilterId}
           onChange={(e) => setIndustryFilter(e.target.value)}
           className={filterSelectClass(industryFilter)}
         >
           <option value="">Tutte le industry</option>
           {industryItems.map((i) => (
-                      <option key={i.id} value={i.code}>
+                      <option key={i.id} value={i.id}>
                         {i.label}
                       </option>
                     ))}
@@ -644,8 +646,9 @@ export default function ClientsView() {
                     className="w-full border border-slate-200 rounded-lg px-3 py-2 mt-1"
                   >
                     <option value="">—</option>
+                    {form.industry && !industryItems.some((i) => i.id === form.industry) && <option value={form.industry}>{industryLabel(form.industry)} (disattivata)</option>}
                     {industryItems.map((i) => (
-                      <option key={i.id} value={i.code}>
+                      <option key={i.id} value={i.id}>
                         {i.label}
                       </option>
                     ))}

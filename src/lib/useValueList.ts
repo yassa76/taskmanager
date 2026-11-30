@@ -1,11 +1,12 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 export interface ValueOption {
   id: string
   code: string
   label: string
+  active: boolean
 }
 
 // Voci attive di una lista valori, con l'etichetta nella lingua predefinita. Le liste si leggono una volta per pagina
@@ -16,10 +17,10 @@ const inflight = new Map<string, Promise<ValueOption[]>>()
 function fetchList(key: string): Promise<ValueOption[]> {
   let p = inflight.get(key)
   if (!p) {
-    p = fetch(`/api/value-lists/${encodeURIComponent(key)}`)
+    p = fetch(`/api/value-lists/${encodeURIComponent(key)}?inactive=1`)
       .then((r) => (r.ok ? r.json() : { items: [] }))
       .then((d) => {
-        const items: ValueOption[] = (d.items ?? []).map((i: any) => ({ id: i.id, code: i.code, label: i.label }))
+        const items: ValueOption[] = (d.items ?? []).map((i: any) => ({ id: i.id, code: i.code, label: i.label, active: i.active !== false }))
         cache.set(key, items)
         return items
       })
@@ -36,7 +37,8 @@ export function invalidateValueList(key?: string) {
 }
 
 export function useValueList(key: string) {
-  const [items, setItems] = useState<ValueOption[]>(cache.get(key) ?? [])
+  const [all, setItems] = useState<ValueOption[]>(cache.get(key) ?? [])
+  const items = useMemo(() => all.filter((i) => i.active), [all]) // quelle che si possono scegliere
   const [loading, setLoading] = useState(!cache.has(key))
   const load = useCallback(() => {
     cache.delete(key)
@@ -53,7 +55,8 @@ export function useValueList(key: string) {
       setLoading(false)
     })
   }, [key])
-  // etichetta di un codice (es. il settore salvato nel cliente); se la voce non c'e' piu' si mostra il codice
-  const labelOf = useCallback((code: string | null | undefined) => (code ? items.find((i) => i.code === code)?.label ?? code : ''), [items])
+  // etichetta di una voce a partire dal suo id (come salvato nei record); per le viste salvate piu' vecchie vale anche il codice.
+  // Anche le voci disattivate hanno l'etichetta, cosi' i record che le usano restano leggibili.
+  const labelOf = useCallback((idOrCode: string | null | undefined) => (idOrCode ? all.find((i) => i.id === idOrCode || i.code === idOrCode)?.label ?? '' : ''), [all])
   return { items, loading, labelOf, reload: load }
 }

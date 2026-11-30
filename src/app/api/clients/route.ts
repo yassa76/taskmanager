@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { isActiveItemCode } from '@/lib/valueLists'
+import { isItemOfList } from '@/lib/valueLists'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -24,7 +24,7 @@ function toClientDTO(client: any): ClientDTO {
     id: client.id,
     name: client.name,
     description: client.description,
-    industry: client.industry,
+    industry: client.industryId,
     status: client.status,
     address: client.address ?? null,
     country: client.country ?? null,
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
   const { name, description, industry, ownerId, status } = body
   const location = pickLocation(body)
   if (!name) return NextResponse.json({ error: 'Nome obbligatorio' }, { status: 400 })
-  if (industry && !(await isActiveItemCode('client_industry', String(industry)))) return NextResponse.json({ error: 'Settore non valido' }, { status: 400 })
+  if (industry && !(await isItemOfList('client_industry', String(industry), { activeOnly: true }))) return NextResponse.json({ error: 'Settore non valido' }, { status: 400 })
 
   const alreadyExisted = !!(await prisma.client.findUnique({ where: { name } }))
 
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest) {
     create: {
       name,
       description: description || null,
-      industry: industry || null,
+      industryId: industry || null,
       status: status === 'inattivo' ? 'inattivo' : 'attivo',
       address: location.address ?? null,
       country: location.country ?? null,

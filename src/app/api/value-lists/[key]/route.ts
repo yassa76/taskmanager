@@ -15,7 +15,8 @@ export async function GET(req: NextRequest, { params }: { params: { key: string 
   if (admin && !can(session, 'valuelists', 'read')) return NextResponse.json({ error: 'Il tuo profilo non può vedere le liste valori' }, { status: 403 })
   const list = await prisma.valueList.findUnique({ where: { key: params.key } })
   if (!list) return NextResponse.json({ error: 'Lista non trovata' }, { status: 404 })
-  const items = await loadItems(params.key, { lang: sp.get('lang') || undefined, all: admin })
+  // `inactive=1`: anche le voci disattivate, solo id/codice/etichetta (serve a mostrare il valore di record che usano una voce ormai disattivata)
+  const items = await loadItems(params.key, { lang: sp.get('lang') || undefined, all: admin, inactive: sp.get('inactive') === '1' })
   return NextResponse.json({
     list: { id: list.id, key: list.key, name: list.name, description: list.description, isSystem: list.isSystem },
     items: items ?? [],

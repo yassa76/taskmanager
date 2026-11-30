@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { isActiveItemCode } from '@/lib/valueLists'
+import { isItemOfList } from '@/lib/valueLists'
 import { planClientDelete, logPlan } from '@/lib/deleteRules'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -25,7 +25,7 @@ function toClientDTO(client: any): ClientDTO {
     id: client.id,
     name: client.name,
     description: client.description,
-    industry: client.industry,
+    industry: client.industryId,
     status: client.status,
     address: client.address ?? null,
     country: client.country ?? null,
@@ -80,7 +80,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const { name, description, industry, ownerId, status } = body
   const location = pickLocation(body)
   // il settore deve essere una voce attiva della lista (o restare quello che il cliente ha gia')
-  if (industry && industry !== existing.industry && !(await isActiveItemCode('client_industry', String(industry)))) {
+  if (industry && industry !== existing.industryId && !(await isItemOfList('client_industry', String(industry), { activeOnly: true }))) {
     return NextResponse.json({ error: 'Settore non valido' }, { status: 400 })
   }
 
@@ -89,7 +89,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     data: {
       ...(name !== undefined ? { name } : {}),
       ...(description !== undefined ? { description: description || null } : {}),
-      ...(industry !== undefined ? { industry: industry || null } : {}),
+      ...(industry !== undefined ? { industryId: industry || null } : {}),
       ...(status !== undefined ? { status } : {}),
       ...(location.address !== undefined ? { address: location.address } : {}),
       ...(location.country !== undefined ? { country: location.country } : {}),
