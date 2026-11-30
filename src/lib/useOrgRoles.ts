@@ -9,6 +9,7 @@ export interface OrgRoleOption {
   parentId: string | null
   taskVisibility: string
   clientVisibility: string
+  contactVisibility: string
   users: number
   isDefault?: boolean
   depth: number

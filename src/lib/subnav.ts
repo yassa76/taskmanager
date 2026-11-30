@@ -32,6 +32,7 @@ const adminItem = (id: string, label: string, obj: ObjectKey): SubNavItem => ({
 export const ADMIN_ITEMS: SubNavItem[] = [
   adminItem('profili', 'Profili e permessi', 'profiles'),
   adminItem('ruoli', 'Ruoli e visibilità', 'orgroles'),
+  adminItem('ruoli-contatti', 'Ruoli dei contatti', 'contactroles'),
   adminItem('paesi', 'Paesi dei clienti', 'countries'),
   adminItem('indirizzi', 'Verifica indirizzi', 'geocode'),
   adminItem('registro', 'Registro modifiche', 'activitylog'),

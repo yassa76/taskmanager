@@ -8,6 +8,7 @@ import { getVisibility, taskWhere as visTaskWhere, canSeeSubtask, resolveScope, 
 import { deriveTaskStatus } from '@/lib/taskStatus'
 import { canCreate } from '@/lib/permissions'
 import { logActivity } from '@/lib/activityLog'
+import { resolveContactId } from '@/lib/contacts'
 import type { TaskDTO } from '@/types'
 
 function toTaskDTO(task: any, vis?: Visibility): TaskDTO {
@@ -28,6 +29,8 @@ function toTaskDTO(task: any, vis?: Visibility): TaskDTO {
     clientName: task.client?.name ?? null,
     projectName: task.project?.name ?? null,
     projectId: task.projectId,
+    contactId: task.contactId ?? null,
+    contactName: task.contact ? `${task.contact.firstName} ${task.contact.lastName}` : null,
     closedManually: task.closedManually,
     statusOverride: task.statusOverride,
     status: derived.status,
@@ -45,6 +48,8 @@ function toTaskDTO(task: any, vis?: Visibility): TaskDTO {
       owner: { id: s.owner.id, name: s.owner.name, email: s.owner.email },
       createdBy: s.createdBy ? { id: s.createdBy.id, name: s.createdBy.name, email: s.createdBy.email } : null,
       taskId: s.taskId,
+      contactId: s.contactId ?? null,
+      contactName: s.contact ? `${s.contact.firstName} ${s.contact.lastName}` : null,
       recurrence: s.recurrence ?? null,
       recurrenceEndDate: s.recurrenceEndDate ? s.recurrenceEndDate.toISOString() : null,
       recurrenceSourceId: s.recurrenceSourceId ?? null,
@@ -91,7 +96,8 @@ export async function GET(req: NextRequest) {
       createdBy: true,
       client: true,
       project: true,
-      subtasks: { include: { owner: true, createdBy: true } }
+      contact: { select: { id: true, firstName: true, lastName: true } },
+      subtasks: { include: { owner: true, createdBy: true, contact: { select: { id: true, firstName: true, lastName: true } } } }
     },
     orderBy: { updatedAt: 'desc' }
   })
@@ -110,8 +116,9 @@ export async function POST(req: NextRequest) {
   if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 })
   if (!canCreate(session)) return NextResponse.json({ error: 'Utente in sola lettura' }, { status: 403 })
 
+  const vis0 = await getVisibility(session)
   const body = await req.json()
-  const { title, description, startDate, endDate, ownerId, clientId, projectId, subtasks } = body
+  const { title, description, startDate, endDate, ownerId, clientId, projectId, subtasks, contactId } = body
 
   if (!title || !ownerId) {
     return NextResponse.json({ error: 'Titolo e owner sono obbligatori' }, { status: 400 })
@@ -119,6 +126,9 @@ export async function POST(req: NextRequest) {
   if (!endDate) {
     return NextResponse.json({ error: 'La data di scadenza è obbligatoria' }, { status: 400 })
   }
+
+  const contact = await resolveContactId(vis0, contactId, clientId || null)
+  if (contact.error) return NextResponse.json({ error: contact.error }, { status: 400 })
 
   const task = await prisma.task.create({
     data: {
@@ -129,6 +139,7 @@ export async function POST(req: NextRequest) {
       ownerId,
       clientId: clientId || null,
       projectId: projectId || null,
+      contactId: contact.id,
       createdById: (session.user as any).id,
       subtasks: {
         create: (subtasks || []).map((s: any) => ({
@@ -148,7 +159,8 @@ export async function POST(req: NextRequest) {
       createdBy: true,
       client: true,
       project: true,
-      subtasks: { include: { owner: true, createdBy: true } }
+      contact: { select: { id: true, firstName: true, lastName: true } },
+      subtasks: { include: { owner: true, createdBy: true, contact: { select: { id: true, firstName: true, lastName: true } } } }
     }
   })
 

@@ -6,6 +6,7 @@ export type ObjectKey =
   | 'task'
   | 'subtask'
   | 'client'
+  | 'contact'
   | 'comment'
   | 'notification'
   | 'team'
@@ -15,6 +16,7 @@ export type ObjectKey =
   | 'accesslog'
   | 'profiles'
   | 'orgroles'
+  | 'contactroles'
 export type PermissionMap = Record<ObjectKey, Partial<Record<ActionKey, Scope>>>
 
 export const ACTION_LABELS: Record<ActionKey, string> = {
@@ -58,6 +60,13 @@ export const OBJECT_DEFS: {
   },
   { key: 'client', group: 'data', label: 'Clienti', actions: { create: YN, update: YON, delete: YON } },
   {
+    key: 'contact',
+    group: 'data',
+    label: 'Contatti',
+    hint: '"Solo i miei" = creati dalla persona. Chi li vede lo decide la visibilità del ruolo (come il cliente, tutti, solo i miei); con "come il cliente" per modificare serve poter modificare anche il cliente',
+    actions: { create: YN, update: YON, delete: YON }
+  },
+  {
     key: 'comment',
     group: 'data',
     label: 'Commenti',
@@ -77,7 +86,8 @@ export const OBJECT_DEFS: {
   { key: 'activitylog', group: 'admin', label: 'Registro modifiche', hint: 'Modificare = cambiare per quanto tempo si conserva (le voci più vecchie si cancellano da sole)', actions: { read: YN, update: YN } },
   { key: 'accesslog', group: 'admin', label: 'Registro accessi', hint: 'Modificare = cambiare per quanto tempo si conserva (le voci più vecchie si cancellano da sole)', actions: { read: YN, update: YN } },
   { key: 'profiles', group: 'admin', label: 'Profili e permessi', hint: 'Modificare = anche scegliere il profilo predefinito', actions: { read: YN, create: YN, update: YN, delete: YN } },
-  { key: 'orgroles', group: 'admin', label: 'Ruoli e visibilità', hint: 'Modificare = anche scegliere il ruolo predefinito', actions: { read: YN, create: YN, update: YN, delete: YN } }
+  { key: 'orgroles', group: 'admin', label: 'Ruoli e visibilità', hint: 'Modificare = anche scegliere il ruolo predefinito', actions: { read: YN, create: YN, update: YN, delete: YN } },
+  { key: 'contactroles', group: 'admin', label: 'Ruoli dei contatti', hint: 'L\'elenco dei ruoli tra cui scegliere nei contatti dei clienti', actions: { read: YN, create: YN, update: YN, delete: YN } }
 ]
 
 export const SCOPE_LABELS: Record<Scope, string> = { none: 'No', own: 'Solo i miei', all: 'Tutti' }
@@ -87,7 +97,7 @@ const mine = { create: 'all', update: 'own', delete: 'own' } as const
 const nothing = { create: 'none', update: 'none', delete: 'none' } as const
 
 // Entita' di amministrazione: tutto aperto o tutto chiuso.
-const ADMIN_KEYS: ObjectKey[] = ['team', 'countries', 'geocode', 'activitylog', 'accesslog', 'profiles', 'orgroles']
+const ADMIN_KEYS: ObjectKey[] = ['team', 'countries', 'geocode', 'activitylog', 'accesslog', 'profiles', 'orgroles', 'contactroles']
 function adminSet(v: Scope): Partial<PermissionMap> {
   const out: Partial<PermissionMap> = {}
   for (const k of ADMIN_KEYS) {
@@ -103,6 +113,7 @@ export const SYSTEM_ROLE_DEFAULTS: Record<string, PermissionMap> = {
     task: { ...full },
     subtask: { ...full },
     client: { ...full },
+    contact: { ...full },
     comment: { create: 'all', update: 'own', delete: 'all' },
     notification: { delete: 'all' },
     ...adminSet('all')
@@ -111,6 +122,7 @@ export const SYSTEM_ROLE_DEFAULTS: Record<string, PermissionMap> = {
     task: { ...mine },
     subtask: { ...mine },
     client: { ...mine },
+    contact: { ...mine },
     comment: { ...mine },
     notification: { delete: 'none' },
     ...adminSet('none'),
@@ -120,6 +132,7 @@ export const SYSTEM_ROLE_DEFAULTS: Record<string, PermissionMap> = {
     task: { ...nothing },
     subtask: { ...nothing },
     client: { ...nothing },
+    contact: { ...nothing },
     comment: { ...mine },
     notification: { delete: 'none' },
     ...adminSet('none'),
@@ -163,7 +176,8 @@ export function sanitizePermissions(input: unknown): PermissionMap {
     const row: Partial<Record<ActionKey, Scope>> = {}
     const legacy = legacyOn(src, o.key)
     for (const [action, allowed] of Object.entries(o.actions) as [ActionKey, Scope[]][]) {
-      const v = src[o.key]?.[action]
+      // profili salvati prima dei contatti: i contatti seguono le regole del cliente
+      const v = o.key === 'contact' && src.contact === undefined ? src.client?.[action] : src[o.key]?.[action]
       // profili salvati prima di "Visualizzare": la pagina Team restava visibile a tutti, quindi resta "Si'"
       const keepTeamPage = o.key === 'team' && action === 'read' && v === undefined
       row[action] = allowed.includes(v) ? v : (legacy || keepTeamPage) && allowed.includes('all') ? 'all' : 'none'
@@ -187,7 +201,7 @@ export function scopeIn(perms: PermissionMap | undefined | null, obj: ObjectKey,
 // "Sola lettura" in pratica: nessuna creazione, modifica o eliminazione su task, sub-task e clienti.
 export function isReadOnlyPerms(perms: PermissionMap | undefined | null): boolean {
   if (!perms) return false
-  return (['task', 'subtask', 'client'] as ObjectKey[]).every((o) =>
+  return (['task', 'subtask', 'client', 'contact'] as ObjectKey[]).every((o) =>
     (['create', 'update', 'delete'] as ActionKey[]).every((a) => scopeIn(perms, o, a) === 'none')
   )
 }

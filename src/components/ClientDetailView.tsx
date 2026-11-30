@@ -1,5 +1,6 @@
 'use client'
 
+import ClientContacts from './ClientContacts'
 import { formatNumber } from '@/lib/formatNumber'
 import { BTN_PRIMARY } from './PageBar'
 import { CheckboxIcon, ArrowLeftIcon, ArrowRightIcon, RefreshIcon, WarningIcon, PinIcon, EditIcon, DeleteIcon } from './icons'
@@ -436,6 +437,8 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
           </div>
         )}
       </div>
+
+      <ClientContacts clientId={client.id} />
 
         </div>
         <aside className="min-w-0 [&>*:first-child]:mt-0">

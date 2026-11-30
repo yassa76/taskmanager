@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { can } from '@/lib/permissions'
 import { descendantIds, loadOrgRoleRows } from '@/lib/orgRoles'
-import { isClientVisibility, isTaskVisibility } from '@/lib/visibilityShared'
+import { isClientVisibility, isContactVisibility, isTaskVisibility } from '@/lib/visibilityShared'
 import { getDefaultOrgRoleId, setDefaultOrgRoleId } from '@/lib/defaults'
 
 // Ruoli aziendali (gerarchia). L'elenco lo leggono tutti (serve per le etichette nel Team);
@@ -25,6 +25,7 @@ export async function GET() {
       parentId: r.parentId,
       taskVisibility: r.taskVisibility,
       clientVisibility: r.clientVisibility,
+      contactVisibility: r.contactVisibility,
       users: r._count.users
     }))
   })
@@ -54,7 +55,8 @@ export async function POST(req: NextRequest) {
       description: typeof body.description === 'string' ? body.description.trim().slice(0, 200) || null : null,
       parentId,
       ...(isTaskVisibility(body.taskVisibility) ? { taskVisibility: body.taskVisibility } : {}),
-      ...(isClientVisibility(body.clientVisibility) ? { clientVisibility: body.clientVisibility } : {})
+      ...(isClientVisibility(body.clientVisibility) ? { clientVisibility: body.clientVisibility } : {}),
+      ...(isContactVisibility(body.contactVisibility) ? { contactVisibility: body.contactVisibility } : {})
     }
   })
   return NextResponse.json({ ok: true, id: created.id })
@@ -104,6 +106,10 @@ export async function PATCH(req: NextRequest) {
   if (body.clientVisibility !== undefined) {
     if (!isClientVisibility(body.clientVisibility)) return NextResponse.json({ error: 'Visibilità non valida' }, { status: 400 })
     data.clientVisibility = body.clientVisibility
+  }
+  if (body.contactVisibility !== undefined) {
+    if (!isContactVisibility(body.contactVisibility)) return NextResponse.json({ error: 'Visibilità non valida' }, { status: 400 })
+    data.contactVisibility = body.contactVisibility
   }
   if (Object.keys(data).length > 0) await prisma.orgRole.update({ where: { id }, data })
   return NextResponse.json({ ok: true })

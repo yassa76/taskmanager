@@ -1,5 +1,6 @@
 'use client'
 
+import ContactSelect from './ContactSelect'
 import { CloseIcon } from './icons'
 import { RECURRENCE_HELP, RECURRENCE_OPTIONS, RECURRENCE_SHORT } from '@/lib/recurrenceShared'
 import { useState } from 'react'
@@ -39,6 +40,7 @@ export default function TaskFormModal({
   const [endDate, setEndDate] = useState(task?.endDate ? task.endDate.slice(0, 10) : '')
   const [ownerId, setOwnerId] = useState(task?.owner?.id || owners[0]?.id || '')
   const [clientId, setClientId] = useState(task?.clientId || defaultClientId || '')
+  const [contactId, setContactId] = useState(task?.contactId || '')
   const [status, setStatus] = useState(task?.statusOverride || 'auto')
   const [subtasks, setSubtasks] = useState<
     { title: string; ownerId: string; endDate: string; recurrence: string; recurrenceEnd: string }[]
@@ -113,6 +115,7 @@ export default function TaskFormModal({
       endDate: endDate || null,
       ownerId,
       clientId: clientId || null,
+      contactId: clientId ? contactId || null : null,
       ...(isEditing ? { status } : {}),
       ...(isEditing
         ? {}
@@ -266,6 +269,11 @@ export default function TaskFormModal({
                 </button>
               </div>
             )}
+          </div>
+
+          <div>
+            <label className="text-xs font-medium text-slate-500">Contatto (opzionale)</label>
+            <ContactSelect clientId={clientId} value={contactId} onChange={setContactId} className="mt-1" />
           </div>
 
           {!isEditing && (

@@ -15,6 +15,7 @@ import Combobox from './Combobox'
 import { EditIcon, DeleteIcon, ArrowLeftIcon, ArrowRightIcon, RepeatIcon, IconSelectWrap, UserIcon, CalendarIcon, PlayIcon, CheckIcon, SubArrowIcon, WarningIcon } from './icons'
 import ReadOnlyGuard from './ReadOnlyGuard'
 import RecurrenceFields from './RecurrenceFields'
+import ContactSelect from './ContactSelect'
 import StatusPath from './StatusPath'
 import { RECURRENCE_HELP, recurrenceLabel } from '@/lib/recurrenceShared'
 
@@ -23,6 +24,7 @@ export default function SubtaskDetailView({ subtaskId }: { subtaskId: string }) 
   const [subtask, setSubtask] = useState<SubtaskDetailDTO | null>(null)
   const [team, setTeam] = useState<TeamMemberDTO[]>([])
   const [loading, setLoading] = useState(true)
+  const [contactId, setContactId] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
@@ -87,6 +89,7 @@ export default function SubtaskDetailView({ subtaskId }: { subtaskId: string }) 
     setStartDate(subtask.startDate.slice(0, 10))
     setEndDate(subtask.endDate ? subtask.endDate.slice(0, 10) : '')
     setClosedAt(subtask.closedAt ? subtask.closedAt.slice(0, 10) : '')
+    setContactId(subtask.contactId || '')
     setShowEditForm(true)
   }
 
@@ -103,6 +106,7 @@ export default function SubtaskDetailView({ subtaskId }: { subtaskId: string }) 
         startDate: startDate || null,
         endDate: endDate || null,
         closedAt: closedAt || null,
+        contactId: contactId || null,
         recurrence: recurrence || '',
         recurrenceEndDate: recurrence && recurrenceEnd ? recurrenceEnd : null
       })
@@ -289,6 +293,16 @@ export default function SubtaskDetailView({ subtaskId }: { subtaskId: string }) 
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-100 text-sm">
           <div>
+            <p className="text-xs text-slate-400 uppercase">Contatto</p>
+            {subtask.contactId ? (
+              <Link href={`/contacts?open=${subtask.contactId}`} className="text-brand-600 font-medium hover:underline">
+                {subtask.contactName}
+              </Link>
+            ) : (
+              <p className="text-slate-700">—</p>
+            )}
+          </div>
+          <div>
             <p className="text-xs text-slate-400 uppercase">Owner</p>
             <div className="flex items-center gap-2">
               <Link href={`/owners/${subtask.owner.id}`} className="text-brand-600 hover:underline truncate">
@@ -442,6 +456,12 @@ export default function SubtaskDetailView({ subtaskId }: { subtaskId: string }) 
                   />
                 </div>
               </div>
+              {subtask.task.clientId && (
+                <div>
+                  <label className="text-xs font-medium text-slate-500">Contatto (opzionale)</label>
+                  <ContactSelect clientId={subtask.task.clientId} value={contactId} onChange={setContactId} className="mt-1" />
+                </div>
+              )}
               <RecurrenceFields
                 recurrence={recurrence}
                 recurrenceEnd={recurrenceEnd}
