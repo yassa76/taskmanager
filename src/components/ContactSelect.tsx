@@ -24,7 +24,7 @@ export default function ContactSelect({
       .then((r) => (r.ok ? r.json() : []))
       .then((rows: any[]) => {
         if (!alive) return
-        const opts = rows.map((c) => ({ id: c.id, label: `${c.firstName} ${c.lastName}${c.isPrimary ? ' (principale)' : ''}${c.client ? '' : ' · senza cliente'}` }))
+        const opts = rows.filter((c) => c.status !== 'inattivo' || c.id === value).map((c) => ({ id: c.id, label: `${c.firstName} ${c.lastName}${c.isPrimary ? ' (principale)' : ''}${c.client ? '' : ' · senza cliente'}${c.status === 'inattivo' ? ' (inattivo)' : ''}` }))
         setOptions(opts)
         // il contatto scelto non appartiene a questo cliente: si toglie
         if (value && !opts.some((o) => o.id === value)) onChange('')

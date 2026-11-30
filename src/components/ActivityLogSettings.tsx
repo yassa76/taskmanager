@@ -27,8 +27,8 @@ const ACTION_COLORS: Record<string, string> = {
   eliminato: 'bg-red-100 text-red-700',
   scadenza: 'bg-violet-100 text-violet-700'
 }
-const TYPE_LABELS: Record<string, string> = { task: 'Task', subtask: 'Sub-task', client: 'Cliente' }
-const TYPE_PATHS: Record<string, string> = { task: 'tasks', subtask: 'subtasks', client: 'clients' }
+const TYPE_LABELS: Record<string, string> = { task: 'Task', subtask: 'Sub-task', client: 'Cliente', contact: 'Contatto' }
+const TYPE_PATHS: Record<string, string> = { task: 'tasks', subtask: 'subtasks', client: 'clients', contact: 'contacts' }
 
 export default function ActivityLogSettings() {
   const [items, setItems] = useState<Item[] | null>(null)
@@ -103,6 +103,7 @@ export default function ActivityLogSettings() {
           <option value="task">Task</option>
           <option value="subtask">Sub-task</option>
           <option value="client">Clienti</option>
+          <option value="contact">Contatti</option>
         </select>
         <select
           value={action}
@@ -196,7 +197,7 @@ export default function ActivityLogSettings() {
         </>
       )}
       <p className="text-xs text-slate-400 mt-4">
-        Creazioni, cambi di stato, owner e scadenza, eliminazioni di task, sub-task e clienti, con chi le ha fatte.
+        Creazioni, cambi di stato, owner e scadenza, eliminazioni di task, sub-task, clienti e contatti, con chi le ha fatte.
       </p>
     </div>
   )

@@ -4,7 +4,8 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { getVisibility, contactWhere, contactScopeWhere, resolveScope, canSeeClient } from '@/lib/visibility'
 import { pickLocation } from '@/lib/geo'
-import { contactInclude, parseContactBody, toContactDTO, canCreateContactOn } from '@/lib/contacts'
+import { logActivity } from '@/lib/activityLog'
+import { contactLabel, contactInclude, parseContactBody, toContactDTO, canCreateContactOn } from '@/lib/contacts'
 
 // Elenco dei contatti visibili (opzionale: ?clientId=). La visibilita' dipende dal ruolo (come il cliente / tutti / creati da me).
 export async function GET(req: NextRequest) {
@@ -75,5 +76,6 @@ export async function POST(req: NextRequest) {
       include: contactInclude
     })
   })
+  await logActivity({ entityType: 'contact', entityId: created.id, action: 'creato', entityLabel: contactLabel(created), userId: (session.user as any).id })
   return NextResponse.json(toContactDTO(created, session, vis), { status: 201 })
 }

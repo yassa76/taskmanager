@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
-import { getVisibility, canSeeContact, canSeeClient } from '@/lib/visibility'
+import { getVisibility, canSeeContact, canSeeClient, taskWhere, subtaskWhere } from '@/lib/visibility'
 import { pickLocation } from '@/lib/geo'
-import { contactInclude, parseContactBody, toContactDTO, canEditContact, canCreateContactOn } from '@/lib/contacts'
+import { logActivity } from '@/lib/activityLog'
+import { contactLabel, contactInclude, parseContactBody, toContactDTO, canEditContact, canCreateContactOn } from '@/lib/contacts'
 
 async function load(id: string, session: any) {
   const vis = await getVisibility(session)
@@ -18,7 +19,16 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 })
   const { vis, row } = await load(params.id, session)
   if (!row) return NextResponse.json({ error: 'Contatto non trovato' }, { status: 404 })
-  return NextResponse.json(toContactDTO(row, session, vis))
+  // task e sub-task collegati, solo quelli che la persona puo' vedere
+  const [tasks, subtasks] = await Promise.all([
+    prisma.task.findMany({ where: { AND: [{ contactId: row.id }, taskWhere(vis)] }, select: { id: true, title: true, endDate: true, client: { select: { name: true } } }, orderBy: { updatedAt: 'desc' }, take: 50 }),
+    prisma.subtask.findMany({ where: { AND: [{ contactId: row.id }, subtaskWhere(vis)] }, select: { id: true, title: true, endDate: true, task: { select: { title: true } } }, orderBy: { updatedAt: 'desc' }, take: 50 })
+  ])
+  return NextResponse.json({
+    ...toContactDTO(row, session, vis),
+    tasks: tasks.map((t) => ({ id: t.id, title: t.title, endDate: t.endDate ? t.endDate.toISOString() : null, subtitle: t.client?.name ?? null })),
+    subtasks: subtasks.map((s) => ({ id: s.id, title: s.title, endDate: s.endDate ? s.endDate.toISOString() : null, subtitle: s.task.title }))
+  })
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
@@ -70,6 +80,14 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       include: contactInclude
     })
   })
+  const actor = (session.user as any).id
+  const label = contactLabel(updated)
+  if (parsed.data.status !== undefined && parsed.data.status !== row.status) {
+    await logActivity({ entityType: 'contact', entityId: row.id, action: 'stato', entityLabel: label, detail: `${row.status} → ${parsed.data.status}`, userId: actor })
+  }
+  if (clientChanging) {
+    await logActivity({ entityType: 'contact', entityId: row.id, action: 'modificato', entityLabel: label, detail: `Cliente: ${row.client?.name ?? '—'} → ${updated.client?.name ?? '—'}`, userId: actor })
+  }
   return NextResponse.json(toContactDTO(updated, session, vis))
 }
 
@@ -80,6 +98,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   const { vis, row } = await load(params.id, session)
   if (!row) return NextResponse.json({ error: 'Contatto non trovato' }, { status: 404 })
   if (!canEditContact(session, vis, row, 'delete')) return NextResponse.json({ error: 'Non hai i permessi per eliminare questo contatto' }, { status: 403 })
+  await logActivity({ entityType: 'contact', entityId: row.id, action: 'eliminato', entityLabel: contactLabel(row), userId: (session.user as any).id })
   await prisma.contact.delete({ where: { id: row.id } })
   return NextResponse.json({ ok: true })
 }

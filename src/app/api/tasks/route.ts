@@ -130,6 +130,14 @@ export async function POST(req: NextRequest) {
   const contact = await resolveContactId(vis0, contactId, clientId || null)
   if (contact.error) return NextResponse.json({ error: contact.error }, { status: 400 })
 
+  // contatto di ogni sub-task: stesse regole di quello del task
+  const subtaskContacts: (string | null)[] = []
+  for (const s of subtasks || []) {
+    const r = await resolveContactId(vis0, s.contactId, clientId || null)
+    if (r.error) return NextResponse.json({ error: r.error }, { status: 400 })
+    subtaskContacts.push(r.id)
+  }
+
   const task = await prisma.task.create({
     data: {
       title,
@@ -142,8 +150,9 @@ export async function POST(req: NextRequest) {
       contactId: contact.id,
       createdById: (session.user as any).id,
       subtasks: {
-        create: (subtasks || []).map((s: any) => ({
+        create: (subtasks || []).map((s: any, idx: number) => ({
           title: s.title,
+          contactId: subtaskContacts[idx] ?? null,
           ownerId: s.ownerId || ownerId,
           status: s.status || 'da_avviare',
           endDate: s.endDate ? new Date(s.endDate) : null,

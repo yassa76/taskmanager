@@ -108,6 +108,7 @@ export interface ContactDTO {
   isPrimary: boolean
   role: { id: string; name: string } | null
   notes: string | null
+  status: 'attivo' | 'inattivo'
   client: { id: string; name: string } | null
   createdById: string | null
   createdAt: string

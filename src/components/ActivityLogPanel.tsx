@@ -19,14 +19,15 @@ const ACTION_COLORS: Record<string, string> = {
   stato: 'bg-amber-100 text-amber-700',
   owner: 'bg-blue-100 text-blue-700',
   eliminato: 'bg-red-100 text-red-700',
-  scadenza: 'bg-violet-100 text-violet-700'
+  scadenza: 'bg-violet-100 text-violet-700',
+  modificato: 'bg-sky-100 text-sky-700'
 }
 
 export default function ActivityLogPanel({
   entityType,
   entityId
 }: {
-  entityType: 'task' | 'subtask' | 'client'
+  entityType: 'task' | 'subtask' | 'client' | 'contact'
   entityId: string
 }) {
   const [logs, setLogs] = useState<LogEntry[] | null>(null)

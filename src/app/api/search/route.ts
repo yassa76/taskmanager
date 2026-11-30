@@ -63,7 +63,7 @@ const ENTITIES: SearchableEntity[] = [
   {
     type: 'contact',
     label: 'Contatti',
-    href: (id) => `/contacts?open=${id}`,
+    href: (id) => `/contacts/${id}`,
     search: async (q, vis) => {
       // nome, cognome, "nome cognome", email, telefono, codice fiscale (senza spazi e maiuscole), citta'
       const words = q.split(/\s+/).filter(Boolean)

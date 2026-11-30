@@ -181,3 +181,37 @@ export function scopeOwnerWhere(v: Visibility, scope: ViewScope): { ownerId?: st
   if (scope === 'team') return { ownerId: { in: v.teamIds } }
   return teamOwnerWhere(v)
 }
+
+// Registro degli oggetti con visibilita': un unico punto d'ingresso che rimanda alle funzioni di ciascun oggetto
+// (i risultati sono identici a chiamarle direttamente). Per aggiungere un oggetto basta una riga qui.
+export type VisibleObject = 'task' | 'subtask' | 'client' | 'contact'
+
+export function visibleWhere(obj: 'task', v: Visibility): Prisma.TaskWhereInput
+export function visibleWhere(obj: 'subtask', v: Visibility): Prisma.SubtaskWhereInput
+export function visibleWhere(obj: 'client', v: Visibility): Prisma.ClientWhereInput
+export function visibleWhere(obj: 'contact', v: Visibility): Prisma.ContactWhereInput
+export function visibleWhere(obj: VisibleObject, v: Visibility): any {
+  switch (obj) {
+    case 'task':
+      return taskWhere(v)
+    case 'subtask':
+      return subtaskWhere(v)
+    case 'client':
+      return clientWhere(v)
+    case 'contact':
+      return contactWhere(v)
+  }
+}
+
+export function canSeeObject(obj: VisibleObject, v: Visibility, id: string): Promise<boolean> {
+  switch (obj) {
+    case 'task':
+      return canSeeTask(v, id)
+    case 'subtask':
+      return canSeeSubtaskById(v, id)
+    case 'client':
+      return canSeeClient(v, id)
+    case 'contact':
+      return canSeeContact(v, id)
+  }
+}

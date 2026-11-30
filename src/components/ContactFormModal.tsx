@@ -43,7 +43,8 @@ export default function ContactFormModal({
     country: contact?.country ?? '',
     province: contact?.province ?? '',
     city: contact?.city ?? '',
-    notes: contact?.notes ?? ''
+    notes: contact?.notes ?? '',
+    status: contact?.status ?? 'attivo'
   })
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -104,7 +105,14 @@ export default function ContactFormModal({
               <input value={form.lastName} onChange={(e) => set('lastName', e.target.value)} className={input} />
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-medium text-slate-500">Stato</label>
+              <select value={form.status} onChange={(e) => set('status', e.target.value as 'attivo' | 'inattivo')} className={input}>
+                <option value="attivo">Attivo</option>
+                <option value="inattivo">Inattivo</option>
+              </select>
+            </div>
             <div>
               <label className="text-xs font-medium text-slate-500">Ruolo</label>
               <select value={form.roleId} onChange={(e) => set('roleId', e.target.value)} className={input}>
@@ -116,6 +124,8 @@ export default function ContactFormModal({
                 ))}
               </select>
             </div>
+          </div>
+          <div>
             <label className="flex items-center gap-2 text-sm text-slate-700 h-9">
               <input type="checkbox" checked={form.isPrimary && !!form.clientId} disabled={!form.clientId} onChange={(e) => set('isPrimary', e.target.checked)} className="accent-brand-600" />
               Contatto principale del cliente
