@@ -75,11 +75,6 @@ body {
   outline-offset: 2px;
 }
 
-/* numeri allineati nelle tabelle */
-table {
-  font-variant-numeric: tabular-nums;
-}
-
 table th {
   @apply select-none;
 }

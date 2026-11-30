@@ -62,7 +62,7 @@ export default function NotificationRow({ item, onClick }: { item: NotificationI
           ) : (
             <p className="text-slate-600">{item.message ?? 'Aggiornamento'}</p>
           )}
-          <p className="text-[11px] text-slate-400 mt-0.5 tabular-nums">{whenLabel(item.createdAt)}</p>
+          <p className="text-[11px] text-slate-400 mt-0.5">{whenLabel(item.createdAt)}</p>
         </div>
         {!item.read && <span className="mt-1.5 w-2 h-2 rounded-full bg-brand-600 shrink-0" />}
       </div>

@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-cifre-uniformi',
+    date: '2026-11-30',
+    title: 'Date e numeri con lo stesso carattere ovunque',
+    description: 'Nelle tabelle le cifre usavano una variante a larghezza fissa, fuori dalle tabelle no: per questo le date sembravano di un altro carattere. Ora date e numeri hanno ovunque lo stesso carattere del testo.',
+    tag: 'correzione'
+  },
+  {
     id: '2026-11-30-date-uniformi',
     date: '2026-11-30',
     title: 'Date con lo stesso aspetto ovunque, Utenti dopo i Report',
