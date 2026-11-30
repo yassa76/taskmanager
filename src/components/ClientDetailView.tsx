@@ -239,6 +239,7 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
   return (
     <div>
       <Breadcrumbs
+        track
         items={[
           { label: 'Clienti', href: '/clients' },
           { label: client.name }

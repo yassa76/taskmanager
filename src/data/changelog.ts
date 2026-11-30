@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-percorso-record',
+    date: '2026-11-30',
+    title: 'Percorso dei record aperti in alto',
+    description: 'Se da un cliente apri un contatto, e da lì un task, in alto resta il percorso (Clienti / Cliente / Contatto / Task): un clic su un passaggio ti riporta lì. Il percorso riparte da zero quando torni a una lista o al menu e tiene gli ultimi 6 record.',
+    tag: 'novità'
+  },
+  {
     id: '2026-11-30-cifre-uniformi',
     date: '2026-11-30',
     title: 'Date e numeri con lo stesso carattere ovunque',

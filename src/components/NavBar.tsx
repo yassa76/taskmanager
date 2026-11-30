@@ -7,6 +7,7 @@ import ChangelogLink from './ChangelogLink'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
+import { clearTrail } from './Breadcrumbs'
 import { signOut, useSession } from 'next-auth/react'
 import clsx from 'clsx'
 import GlobalSearch from './GlobalSearch'
@@ -33,9 +34,10 @@ export default function NavBar() {
   const baseLinks = scopeIn(perms, 'team', 'read') === 'none' && perms ? links.filter((l) => l.href !== '/team') : links
   const visibleLinks = isAdmin ? [...baseLinks, { href: '/settings', label: 'Admin' }] : baseLinks
 
-  // il menu si chiude quando si cambia pagina
+  // il menu si chiude quando si cambia pagina; tornando a una lista o a una pagina di primo livello il percorso dei record riparte da zero
   useEffect(() => {
     setMenuOpen(false)
+    if (pathname.split('/').filter(Boolean).length <= 1) clearTrail()
   }, [pathname])
 
   // il pulsante "Altro" della barra in basso apre lo stesso menu
