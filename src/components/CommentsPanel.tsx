@@ -297,7 +297,7 @@ export default function CommentsPanel({
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2 flex-wrap text-xs text-slate-400">
                 <span className="font-medium text-slate-700 text-sm">{c.authorName}</span>
-                <span className="tabular-nums">{formatWhen(c.createdAt)}</span>
+                <span>{formatWhen(c.createdAt)}</span>
                 {c.editedAt && <span title={formatWhen(c.editedAt)}>(modificato)</span>}
                 {(c.canEdit || c.canDelete) && editingId !== c.id && (
                   <span className="ml-auto flex gap-3">
