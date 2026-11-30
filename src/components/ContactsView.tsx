@@ -139,7 +139,7 @@ export default function ContactsView() {
       sortKey: 'name',
       primary: true,
       render: (c) => (
-        <Link href={`/contacts/${c.id}`} className="font-medium text-slate-800 hover:text-brand-600 hover:underline text-left">
+        <Link href={`/contacts/${c.id}`} className="text-brand-600 font-semibold hover:underline">
           {c.lastName} {c.firstName}
         </Link>
       ),
