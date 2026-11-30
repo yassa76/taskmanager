@@ -263,10 +263,11 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
       )
     },
     { id: 'startDate',
-      exportValue: (r) => r.startDate ? formatDate(r.startDate) : '', label: 'Data inizio', render: (s) => <DateText value={s.startDate} /> },
+      sortValue: (r) => r.startDate ?? null, exportValue: (r) => r.startDate ? formatDate(r.startDate) : '', label: 'Data inizio', render: (s) => <DateText value={s.startDate} /> },
     {
       id: 'endDate',
       exportValue: (r) => r.endDate ? formatDate(r.endDate) : '',
+      sortValue: (r) => r.endDate ?? null,
       label: 'Data scadenza',
       render: (s) => {
         const overdue = !!(s.endDate && new Date(s.endDate) < new Date() && s.status !== 'completato' && s.status !== 'annullato')
@@ -525,6 +526,7 @@ export default function TaskDetailView({ taskId }: { taskId: string }) {
 
         <DataTable
           bare
+          localSort
           tableId="task-subtasks"
           exportRows={visibleSubtasks}
           exportName="subtask"

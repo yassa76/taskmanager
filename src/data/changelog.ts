@@ -19,6 +19,13 @@ export const CHANGELOG: ChangelogEntry[] = [
     tag: 'miglioramento'
   },
   {
+    id: '2026-11-30-ordinamento-schede',
+    date: '2026-11-30',
+    title: 'Colonne ordinabili in tutte le tabelle delle schede',
+    description: 'Contatti e task del cliente, task e sub-task della persona, sub-task del task: cliccando l\'intestazione si ordina (di nuovo per invertire), le colonne si spostano trascinandole e si nascondono col tasto destro, come nelle liste principali. Le date si ordinano per data vera.',
+    tag: 'miglioramento'
+  },
+  {
     id: '2026-11-30-team-utenti',
     date: '2026-11-30',
     title: 'Il Team si chiama Utenti',

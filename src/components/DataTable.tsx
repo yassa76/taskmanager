@@ -22,6 +22,8 @@ export interface Column<T> {
   defaultHidden?: boolean
   /** valore in testo/numero per l'esportazione; senza, la colonna non si esporta */
   exportValue?: (row: T) => string | number | null | undefined
+  /** valore per l'ordinamento locale (es. data ISO al posto di quella formattata); senza, si usa exportValue */
+  sortValue?: (row: T) => string | number | null | undefined
 }
 
 interface Props<T> {
@@ -32,6 +34,8 @@ interface Props<T> {
   sortKey?: string
   sortDir?: 'asc' | 'desc'
   onSort?: (key: string) => void
+  /** ordinamento fatto qui sulle righe ricevute (per tabelle senza ordinamento lato pagina): intestazioni cliccabili per le colonne con sortValue o exportValue */
+  localSort?: boolean
   loading?: boolean
   emptyText?: ReactNode
   rowClassName?: (row: T) => string | undefined
@@ -59,11 +63,12 @@ const ALIGN = { left: 'text-left', center: 'text-center', right: 'text-right' }
 export default function DataTable<T>({
   tableId,
   columns,
-  rows,
+  rows: rowsIn,
   rowKey,
   sortKey,
   sortDir,
   onSort,
+  localSort,
   loading,
   emptyText = 'Nessun elemento.',
   rowClassName,
@@ -76,6 +81,25 @@ export default function DataTable<T>({
   extraItems,
   fullExport
 }: Props<T>) {
+  const [lsKey, setLsKey] = useState<string | null>(null)
+  const [lsDir, setLsDir] = useState<'asc' | 'desc'>('asc')
+  const lsCol = localSort && lsKey ? columns.find((c) => c.id === lsKey) : undefined
+  const sortLocal = (list: T[]): T[] => {
+    const get = lsCol ? (lsCol.sortValue ?? lsCol.exportValue) : undefined
+    if (!get) return list
+    const dir = lsDir === 'asc' ? 1 : -1
+    return [...list].sort((a, b) => {
+      const x = get(a)
+      const y = get(b)
+      const xe = x === null || x === undefined || x === ''
+      const ye = y === null || y === undefined || y === ''
+      if (xe || ye) return xe && ye ? 0 : xe ? 1 : -1 // i vuoti sempre in fondo
+      if (typeof x === 'number' && typeof y === 'number') return (x - y) * dir
+      return String(x).localeCompare(String(y), 'it', { numeric: true, sensitivity: 'base' }) * dir
+    })
+  }
+  const rows = useMemo(() => sortLocal(rowsIn), [rowsIn, lsCol, lsDir]) // eslint-disable-line react-hooks/exhaustive-deps
+  const exportList = exportRows ? sortLocal(exportRows) : rows
   const selectable = !!selected && !!onSelectedChange
   const pageKeys = rows.map((r) => rowKey(r))
   const allSelected = selectable && pageKeys.length > 0 && pageKeys.every((k) => selected!.has(k))
@@ -224,7 +248,7 @@ export default function DataTable<T>({
         <ExportDialog
           onClose={() => setExportOpen(false)}
           pageRows={rows}
-          allRows={exportRows ?? rows}
+          allRows={exportList}
           visibleCols={visible.filter((c) => !c.fixed && c.exportValue)}
           allCols={movable.filter((c) => c.exportValue)}
           fileBase={exportName ?? tableId}
@@ -414,17 +438,26 @@ export default function DataTable<T>({
                       e.preventDefault()
                       setMenu({ x: e.clientX, y: e.clientY, colId: c.id })
                     }}
-                    onClick={() => c.sortKey && onSort?.(c.sortKey)}
+                    onClick={() => {
+                      if (c.sortKey) return onSort?.(c.sortKey)
+                      if (localSort && (c.sortValue || c.exportValue)) {
+                        if (lsKey === c.id) setLsDir((d) => (d === 'asc' ? 'desc' : 'asc'))
+                        else {
+                          setLsKey(c.id)
+                          setLsDir('asc')
+                        }
+                      }
+                    }}
                     className={clsx(
                       'px-3 py-2 text-xs font-semibold text-slate-500 uppercase tracking-wide whitespace-nowrap select-none',
                       ALIGN[c.align ?? 'left'],
-                      c.sortKey && 'cursor-pointer hover:text-brand-600',
+                      (c.sortKey || (localSort && (c.sortValue || c.exportValue))) && 'cursor-pointer hover:text-brand-600',
                       canDrag && 'cursor-grab',
                       overId === c.id && 'bg-brand-50'
                     )}
                   >
                     {c.label}
-                    {c.sortKey && sortKey === c.sortKey ? (sortDir === 'asc' ? <ChevronUpIcon className="inline w-3 h-3 ml-0.5" /> : <ChevronDownIcon className="inline w-3 h-3 ml-0.5" />) : null}
+                    {(c.sortKey && sortKey === c.sortKey) || (localSort && !c.sortKey && lsKey === c.id) ? ((c.sortKey ? sortDir : lsDir) === 'asc' ? <ChevronUpIcon className="inline w-3 h-3 ml-0.5" /> : <ChevronDownIcon className="inline w-3 h-3 ml-0.5" />) : null}
                   </th>
                 )
               })}

@@ -190,6 +190,7 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
     {
       id: 'endDate',
       exportValue: (r) => r.endDate ? formatDate(r.endDate) : '',
+      sortValue: (r) => r.endDate ?? null,
       label: 'Scadenza',
       render: (t) => <DateText value={t.endDate} overdue={!!(t.endDate && new Date(t.endDate) < new Date() && t.status !== 'completato' && t.status !== 'annullato')} />
     },
@@ -397,6 +398,7 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
 
         <DataTable
           bare
+          localSort
           tableId="client-tasks"
           exportRows={visibleTasks}
           exportName="task-cliente"

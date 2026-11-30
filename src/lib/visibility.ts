@@ -5,6 +5,8 @@ import { getRole, getUserId } from './permissions'
 import type { ClientVisibility, ContactVisibility, TaskVisibility } from './visibilityShared'
 import { isContactVisibility } from './visibilityShared'
 import type { ViewScope } from './scopesShared'
+import { RULES, subtaskVisible, type VisibleObject } from './visibilityRules'
+export type { VisibleObject }
 
 // Visibilita' dei record in base al ruolo aziendale (gerarchia) della persona.
 // - profilo Admin: vede tutto;
@@ -76,54 +78,14 @@ export function canSeeTeam(v: Visibility): boolean {
   return v.all || v.ownerIds.some((id) => id !== v.userId)
 }
 
-// Un task e' visibile se e' di una persona visibile, se lo ho creato io, o se ho un sub-task al suo interno.
-export function taskWhere(v: Visibility): Prisma.TaskWhereInput {
-  if (v.all) return {}
-  return {
-    OR: [
-      { ownerId: { in: v.ownerIds } },
-      { createdById: v.userId },
-      { subtasks: { some: { ownerId: { in: v.ownerIds } } } }
-    ]
-  }
-}
+// Le regole vivono tutte in visibilityRules.ts (registro); queste funzioni sono i punti d'ingresso usati dalle API.
+export const taskWhere = (v: Visibility): Prisma.TaskWhereInput => RULES.task.where(v)
+export const subtaskWhere = (v: Visibility): Prisma.SubtaskWhereInput => RULES.subtask.where(v)
+export const clientWhere = (v: Visibility): Prisma.ClientWhereInput => RULES.client.where(v)
+export const contactWhere = (v: Visibility): Prisma.ContactWhereInput => RULES.contact.where(v)
 
-// Un sub-task e' visibile se e' di una persona visibile, se il task padre e' di una persona visibile, o se l'ho creato io.
-export function subtaskWhere(v: Visibility): Prisma.SubtaskWhereInput {
-  if (v.all) return {}
-  return {
-    OR: [{ ownerId: { in: v.ownerIds } }, { task: { ownerId: { in: v.ownerIds } } }, { createdById: v.userId }]
-  }
-}
-
-// Stessa regola dei sub-task, in memoria (per filtrare i sub-task dentro un task gia' caricato).
-export function canSeeSubtask(v: Visibility, s: { ownerId?: string; owner?: { id: string }; createdById?: string | null }, taskOwnerId: string): boolean {
-  if (v.all) return true
-  const ownerId = s.ownerId ?? s.owner?.id
-  return (
-    (!!ownerId && v.ownerIds.includes(ownerId)) ||
-    v.ownerIds.includes(taskOwnerId) ||
-    (!!s.createdById && s.createdById === v.userId)
-  )
-}
-
-// Un cliente e' visibile a tutti oppure, in modalita' "collegati", se e' mio o ha almeno un task visibile.
-export function clientWhere(v: Visibility): Prisma.ClientWhereInput {
-  if (v.clientAll) return {}
-  return {
-    OR: [{ ownerId: { in: v.ownerIds } }, { createdById: v.userId }, { tasks: { some: taskWhere(v) } }]
-  }
-}
-
-// Contatti: la modalita' del ruolo decide. "parent" = si vede il contatto se si vede il suo cliente; "all" = tutti, senza filtri;
-// "mine" = solo quelli creati dalla persona.
-export function contactWhere(v: Visibility): Prisma.ContactWhereInput {
-  if (v.contactMode === 'all') return {}
-  if (v.contactMode === 'mine') return { createdById: v.userId }
-  // come il cliente: si vedono i contatti dei clienti visibili; quelli senza cliente solo a chi li ha creati
-  if (v.clientAll) return {}
-  return { OR: [{ client: clientWhere(v) }, { clientId: null, createdById: v.userId }] }
-}
+// Stessa regola dei sub-task, in memoria: vive nel registro, accanto a quella sul database.
+export const canSeeSubtask = subtaskVisible
 
 // Vista standard dei contatti: "miei" = creati da me, "del mio team" = creati da me o dalle persone sotto di me.
 export function contactScopeWhere(v: Visibility, scope: ViewScope): Prisma.ContactWhereInput {
@@ -132,25 +94,20 @@ export function contactScopeWhere(v: Visibility, scope: ViewScope): Prisma.Conta
   return {}
 }
 
-export async function canSeeContact(v: Visibility, contactId: string): Promise<boolean> {
-  if (v.contactMode === 'all') return true
-  return !!(await prisma.contact.findFirst({ where: { id: contactId, ...contactWhere(v) }, select: { id: true } }))
+// Il record con questo id e' visibile? Una sola implementazione per tutti gli oggetti del registro.
+const MODEL_OF = { task: 'task', subtask: 'subtask', client: 'client', contact: 'contact' } as const
+
+export async function canSeeObject(obj: VisibleObject, v: Visibility, id: string): Promise<boolean> {
+  const rule = RULES[obj]
+  if (rule.unrestricted(v)) return true
+  const model = (prisma as any)[MODEL_OF[obj]]
+  return !!(await model.findFirst({ where: { id, ...rule.where(v) }, select: { id: true } }))
 }
 
-export async function canSeeTask(v: Visibility, taskId: string): Promise<boolean> {
-  if (v.all) return true
-  return !!(await prisma.task.findFirst({ where: { id: taskId, ...taskWhere(v) }, select: { id: true } }))
-}
-
-export async function canSeeSubtaskById(v: Visibility, subtaskId: string): Promise<boolean> {
-  if (v.all) return true
-  return !!(await prisma.subtask.findFirst({ where: { id: subtaskId, ...subtaskWhere(v) }, select: { id: true } }))
-}
-
-export async function canSeeClient(v: Visibility, clientId: string): Promise<boolean> {
-  if (v.clientAll) return true
-  return !!(await prisma.client.findFirst({ where: { id: clientId, ...clientWhere(v) }, select: { id: true } }))
-}
+export const canSeeContact = (v: Visibility, id: string) => canSeeObject('contact', v, id)
+export const canSeeTask = (v: Visibility, id: string) => canSeeObject('task', v, id)
+export const canSeeSubtaskById = (v: Visibility, id: string) => canSeeObject('subtask', v, id)
+export const canSeeClient = (v: Visibility, id: string) => canSeeObject('client', v, id)
 
 // Per le viste "tutto il team" (Home, Report): i record dei proprietari visibili.
 export function teamOwnerWhere(v: Visibility): { ownerId?: { in: string[] } } {
@@ -182,36 +139,6 @@ export function scopeOwnerWhere(v: Visibility, scope: ViewScope): { ownerId?: st
   return teamOwnerWhere(v)
 }
 
-// Registro degli oggetti con visibilita': un unico punto d'ingresso che rimanda alle funzioni di ciascun oggetto
-// (i risultati sono identici a chiamarle direttamente). Per aggiungere un oggetto basta una riga qui.
-export type VisibleObject = 'task' | 'subtask' | 'client' | 'contact'
-
-export function visibleWhere(obj: 'task', v: Visibility): Prisma.TaskWhereInput
-export function visibleWhere(obj: 'subtask', v: Visibility): Prisma.SubtaskWhereInput
-export function visibleWhere(obj: 'client', v: Visibility): Prisma.ClientWhereInput
-export function visibleWhere(obj: 'contact', v: Visibility): Prisma.ContactWhereInput
 export function visibleWhere(obj: VisibleObject, v: Visibility): any {
-  switch (obj) {
-    case 'task':
-      return taskWhere(v)
-    case 'subtask':
-      return subtaskWhere(v)
-    case 'client':
-      return clientWhere(v)
-    case 'contact':
-      return contactWhere(v)
-  }
-}
-
-export function canSeeObject(obj: VisibleObject, v: Visibility, id: string): Promise<boolean> {
-  switch (obj) {
-    case 'task':
-      return canSeeTask(v, id)
-    case 'subtask':
-      return canSeeSubtaskById(v, id)
-    case 'client':
-      return canSeeClient(v, id)
-    case 'contact':
-      return canSeeContact(v, id)
-  }
+  return RULES[obj].where(v)
 }

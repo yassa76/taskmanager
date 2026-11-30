@@ -130,6 +130,7 @@ export default function ClientContacts({ clientId }: { clientId: string }) {
       {error && <p className="text-sm text-red-600 px-4 py-2">{error}</p>}
       <DataTable
         bare
+        localSort
         tableId="client-contacts"
         exportRows={sorted}
         exportName="contatti-cliente"
