@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { isActiveItemCode } from '@/lib/valueLists'
+import { planClientDelete, logPlan } from '@/lib/deleteRules'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -131,21 +132,16 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ error: 'Non autenticato' }, { status: 401 })
 
+  const vis = await getVisibility(session)
   const existing = await prisma.client.findUnique({ where: { id: params.id } })
-  if (!existing || !(await canSeeClient(await getVisibility(session), params.id))) return NextResponse.json({ error: 'Cliente non trovato' }, { status: 404 })
+  if (!existing || !(await canSeeClient(vis, params.id))) return NextResponse.json({ error: 'Cliente non trovato' }, { status: 404 })
   if (!canDeleteRecord(session, existing.ownerId, 'client')) {
     return NextResponse.json({ error: 'Non hai i permessi per eliminare questo cliente' }, { status: 403 })
   }
 
-  const taskCount = await prisma.task.count({ where: { clientId: params.id } })
-  if (taskCount > 0) {
-    return NextResponse.json(
-      {
-        error: `Non puoi eliminare questo cliente: ha ${taskCount} task associati (anche completati o annullati). Imposta lo stato su "Inattivo" invece, per non perdere lo storico.`
-      },
-      { status: 409 }
-    )
-  }
+  // cosa fare di task e contatti lo decide la regola di cancellazione (Admin)
+  const plan = await planClientDelete(session, vis, params.id)
+  if (plan.error) return NextResponse.json({ error: plan.error }, { status: plan.status ?? 409 })
 
   await logActivity({
     entityType: 'client',
@@ -155,6 +151,13 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
     userId: (session.user as any).id
   })
 
-  await prisma.client.delete({ where: { id: params.id } })
+  await prisma.$transaction(
+    async (tx) => {
+      await plan.run(tx)
+      await tx.client.delete({ where: { id: params.id } })
+    },
+    { timeout: 30000 }
+  )
+  await logPlan(plan, (session.user as any).id)
   return NextResponse.json({ ok: true })
 }

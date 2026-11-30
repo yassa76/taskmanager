@@ -33,6 +33,7 @@ export const ADMIN_ITEMS: SubNavItem[] = [
   adminItem('profili', 'Profili e permessi', 'profiles'),
   adminItem('ruoli', 'Ruoli e visibilità', 'orgroles'),
   adminItem('liste-valori', 'Liste valori', 'valuelists'),
+  adminItem('cancellazioni', 'Regole di cancellazione', 'deleterules'),
   adminItem('paesi', 'Paesi dei clienti', 'countries'),
   adminItem('indirizzi', 'Verifica indirizzi', 'geocode'),
   adminItem('registro', 'Registro modifiche', 'activitylog'),

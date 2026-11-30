@@ -17,6 +17,7 @@ export type ObjectKey =
   | 'profiles'
   | 'orgroles'
   | 'valuelists'
+  | 'deleterules'
 export type PermissionMap = Record<ObjectKey, Partial<Record<ActionKey, Scope>>>
 
 export const ACTION_LABELS: Record<ActionKey, string> = {
@@ -87,6 +88,7 @@ export const OBJECT_DEFS: {
   { key: 'accesslog', group: 'admin', label: 'Registro accessi', hint: 'Modificare = cambiare per quanto tempo si conserva (le voci più vecchie si cancellano da sole)', actions: { read: YN, update: YN } },
   { key: 'profiles', group: 'admin', label: 'Profili e permessi', hint: 'Modificare = anche scegliere il profilo predefinito', actions: { read: YN, create: YN, update: YN, delete: YN } },
   { key: 'orgroles', group: 'admin', label: 'Ruoli e visibilità', hint: 'Modificare = anche scegliere il ruolo predefinito', actions: { read: YN, create: YN, update: YN, delete: YN } },
+  { key: 'deleterules', group: 'admin', label: 'Regole di cancellazione', hint: 'Modificare = scegliere cosa succede ai record collegati quando si elimina un record', actions: { read: YN, update: YN } },
   { key: 'valuelists', group: 'admin', label: 'Liste valori', hint: 'Le liste da cui si scelgono le voci nelle tendine (ruolo del contatto, settore del cliente...)', actions: { read: YN, create: YN, update: YN, delete: YN } }
 ]
 
@@ -97,7 +99,7 @@ const mine = { create: 'all', update: 'own', delete: 'own' } as const
 const nothing = { create: 'none', update: 'none', delete: 'none' } as const
 
 // Entita' di amministrazione: tutto aperto o tutto chiuso.
-const ADMIN_KEYS: ObjectKey[] = ['team', 'countries', 'geocode', 'activitylog', 'accesslog', 'profiles', 'orgroles', 'valuelists']
+const ADMIN_KEYS: ObjectKey[] = ['team', 'countries', 'geocode', 'activitylog', 'accesslog', 'profiles', 'orgroles', 'valuelists', 'deleterules']
 function adminSet(v: Scope): Partial<PermissionMap> {
   const out: Partial<PermissionMap> = {}
   for (const k of ADMIN_KEYS) {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { isContactRoleItem } from '@/lib/valueLists'
+import { planContactDelete } from '@/lib/deleteRules'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -32,6 +33,7 @@ export async function POST(req: NextRequest) {
   for (const row of rows) {
     if (!canEditContact(session, vis, row, wantsDelete ? 'delete' : 'update')) continue
     if (wantsDelete) {
+      if ((await planContactDelete(row.id)).error) continue // bloccato dalla regola di cancellazione
       await logActivity({ entityType: 'contact', entityId: row.id, action: 'eliminato', entityLabel: contactLabel(row), userId: actor })
       await prisma.contact.delete({ where: { id: row.id } })
     } else {
