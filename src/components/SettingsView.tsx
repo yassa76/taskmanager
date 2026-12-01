@@ -8,6 +8,7 @@ import { useSession } from 'next-auth/react'
 import { scopeIn } from '@/lib/permissionsShared'
 import CountriesSettings from './CountriesSettings'
 import ValueListsSettings from './ValueListsSettings'
+import DeleteRulesSettings from './DeleteRulesSettings'
 import ActivityLogSettings from './ActivityLogSettings'
 import AccessLogSettings from './AccessLogSettings'
 import RolesSettings from './RolesSettings'
@@ -201,6 +202,7 @@ const ALL_TABS = [
   { id: 'profili', label: 'Profili e permessi', perm: 'profiles' as const, render: () => <RolesSettings /> },
   { id: 'ruoli', label: 'Ruoli e visibilità', perm: 'orgroles' as const, render: () => <OrgRolesSettings /> },
   { id: 'liste-valori', label: 'Liste valori', perm: 'valuelists' as const, render: () => <ValueListsSettings /> },
+  { id: 'cancellazioni', label: 'Regole di cancellazione', perm: 'deleterules' as const, render: () => <DeleteRulesSettings /> },
   { id: 'paesi', perm: 'countries' as const, label: 'Paesi dei clienti', render: () => <CountriesSettings /> },
   { id: 'indirizzi', perm: 'geocode' as const, label: 'Verifica indirizzi', render: () => <GeocodeSettingsPanel /> },
   { id: 'registro', perm: 'activitylog' as const, label: 'Registro modifiche', render: () => <ActivityLogSettings /> },

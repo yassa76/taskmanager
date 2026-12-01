@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { isContactRoleItem } from '@/lib/valueLists'
+import { planContactDelete } from '@/lib/deleteRules'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -99,6 +100,8 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   const { vis, row } = await load(params.id, session)
   if (!row) return NextResponse.json({ error: 'Contatto non trovato' }, { status: 404 })
   if (!canEditContact(session, vis, row, 'delete')) return NextResponse.json({ error: 'Non hai i permessi per eliminare questo contatto' }, { status: 403 })
+  const plan = await planContactDelete(row.id)
+  if (plan.error) return NextResponse.json({ error: plan.error }, { status: plan.status ?? 409 })
   await logActivity({ entityType: 'contact', entityId: row.id, action: 'eliminato', entityLabel: contactLabel(row), userId: (session.user as any).id })
   await prisma.contact.delete({ where: { id: row.id } })
   return NextResponse.json({ ok: true })

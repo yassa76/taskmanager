@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-regole-cancellazione',
+    date: '2026-11-30',
+    title: 'Regole di cancellazione configurabili',
+    description: 'In Admin > Regole di cancellazione scegli, per ogni coppia padre-figlio (Cliente → Contatti, Cliente → Task, Task → Sub-task, Contatto → Task collegati), cosa succede ai figli quando elimini il padre: eliminarli, tenerli togliendo il riferimento, oppure bloccare l\'eliminazione. All\'inizio resta tutto come prima.',
+    tag: 'novità'
+  },
+  {
     id: '2026-11-30-liste-valori',
     date: '2026-11-30',
     title: 'Liste valori centrali per le tendine',
