@@ -475,8 +475,9 @@ export default function ClientDetailView({ clientId }: { clientId: string }) {
                     className="w-full border border-slate-200 rounded-lg px-3 py-2 mt-1"
                   >
                     <option value="">—</option>
+                    {form.industry && !industryItems.some((i) => i.id === form.industry) && <option value={form.industry}>{industryLabel(form.industry)} (disattivata)</option>}
                     {industryItems.map((i) => (
-                      <option key={i.id} value={i.code}>
+                      <option key={i.id} value={i.id}>
                         {i.label}
                       </option>
                     ))}

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { isContactRoleItem } from '@/lib/valueLists'
+import { isItemOfList } from '@/lib/valueLists'
+import { planContactDelete } from '@/lib/deleteRules'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -42,7 +43,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const body = await req.json().catch(() => ({}))
   const parsed = parseContactBody(body, true)
   if (parsed.error) return NextResponse.json({ error: parsed.error }, { status: 400 })
-  if (parsed.data.roleId && !(await isContactRoleItem(parsed.data.roleId))) {
+  if (parsed.data.roleId && parsed.data.roleId !== row.roleId && !(await isItemOfList('contact_role', parsed.data.roleId, { activeOnly: true }))) {
     return NextResponse.json({ error: 'Ruolo del contatto non valido' }, { status: 400 })
   }
   const location = pickLocation(body)
@@ -99,6 +100,8 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   const { vis, row } = await load(params.id, session)
   if (!row) return NextResponse.json({ error: 'Contatto non trovato' }, { status: 404 })
   if (!canEditContact(session, vis, row, 'delete')) return NextResponse.json({ error: 'Non hai i permessi per eliminare questo contatto' }, { status: 403 })
+  const plan = await planContactDelete(row.id)
+  if (plan.error) return NextResponse.json({ error: plan.error }, { status: plan.status ?? 409 })
   await logActivity({ entityType: 'contact', entityId: row.id, action: 'eliminato', entityLabel: contactLabel(row), userId: (session.user as any).id })
   await prisma.contact.delete({ where: { id: row.id } })
   return NextResponse.json({ ok: true })

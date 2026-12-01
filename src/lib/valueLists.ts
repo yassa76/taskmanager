@@ -21,27 +21,30 @@ export async function saveValueListSettings(s: ValueListSettings) {
   await prisma.appSetting.upsert({ where: { key: SETTING_KEY }, update: { value: JSON.stringify(s) }, create: { key: SETTING_KEY, value: JSON.stringify(s) } })
 }
 
-// Quanti record usano una voce: serve a non eliminare voci in uso (si disattivano). Una riga per ogni lista collegata a un campo.
-const USAGE: Record<string, (item: { id: string; code: string }) => Promise<number>> = {
-  contact_role: (i) => prisma.contact.count({ where: { roleId: i.id } }),
-  client_industry: (i) => prisma.client.count({ where: { industry: i.code } })
+// UN SOLO MODELLO per tutti i campi con tendina: il campo salva l'id della voce (collegamento con ON DELETE SET NULL).
+// Per collegare un campo a una lista basta una riga qui: lista -> campi (anche piu' di uno) che la usano.
+// Serve a contare gli usi (una voce in uso non si elimina, si disattiva) e a controllare i valori ricevuti.
+export const PICKLIST_FIELDS: Record<string, { model: 'contact' | 'client'; field: string }[]> = {
+  contact_role: [{ model: 'contact', field: 'roleId' }],
+  client_industry: [{ model: 'client', field: 'industryId' }]
 }
 
-export async function itemUsage(listKey: string, item: { id: string; code: string }): Promise<number> {
-  const fn = USAGE[listKey]
-  return fn ? fn(item) : 0
+export async function itemUsage(listKey: string, item: { id: string }): Promise<number> {
+  const fields = PICKLIST_FIELDS[listKey] ?? []
+  const counts = await Promise.all(fields.map((f) => (prisma as any)[f.model].count({ where: { [f.field]: item.id } }) as Promise<number>))
+  return counts.reduce((a, b) => a + b, 0)
 }
 
 const itemInclude = { labels: true } as const
 
 // Le voci di una lista, gia' con l'etichetta nella lingua richiesta. `all`: anche le disattivate, con i dati per l'amministrazione.
-export async function loadItems(listKey: string, opts: { lang?: string; all?: boolean } = {}): Promise<ValueItemDTO[] | null> {
+export async function loadItems(listKey: string, opts: { lang?: string; all?: boolean; inactive?: boolean } = {}): Promise<ValueItemDTO[] | null> {
   const list = await prisma.valueList.findUnique({ where: { key: listKey } })
   if (!list) return null
   const settings = await getValueListSettings()
   const lang = opts.lang && settings.languages.includes(opts.lang) ? opts.lang : settings.defaultLang
   const rows = await prisma.valueListItem.findMany({
-    where: { listId: list.id, ...(opts.all ? {} : { active: true }) },
+    where: { listId: list.id, ...(opts.all || opts.inactive ? {} : { active: true }) },
     include: itemInclude,
     orderBy: [{ position: 'asc' }, { code: 'asc' }]
   })
@@ -64,14 +67,10 @@ export function labelOfItem(item: { code: string; labels: { lang: string; label:
   return pickLabel(item.labels, item.code, defaultLang, defaultLang)
 }
 
-// La voce e' valida per questa lista e attiva?
-export async function isActiveItemCode(listKey: string, code: string): Promise<boolean> {
-  const list = await prisma.valueList.findUnique({ where: { key: listKey } })
-  if (!list) return true // lista assente: nessun controllo
-  return !!(await prisma.valueListItem.findFirst({ where: { listId: list.id, code, active: true } }))
-}
-
-// La voce e' una voce della lista dei ruoli dei contatti?
-export async function isContactRoleItem(id: string): Promise<boolean> {
-  return !!(await prisma.valueListItem.findFirst({ where: { id, list: { key: 'contact_role' } }, select: { id: true } }))
+// La voce (id) appartiene a questa lista? Con `activeOnly` deve anche essere attiva (per scegliere un valore nuovo).
+export async function isItemOfList(listKey: string, id: string, opts: { activeOnly?: boolean } = {}): Promise<boolean> {
+  return !!(await prisma.valueListItem.findFirst({
+    where: { id, list: { key: listKey }, ...(opts.activeOnly ? { active: true } : {}) },
+    select: { id: true }
+  }))
 }

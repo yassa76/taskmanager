@@ -32,6 +32,7 @@ export default function ContactFormModal({
 }) {
   const { items: roleItems } = useValueList('contact_role')
   const roles: RoleOpt[] = roleItems.map((r) => ({ id: r.id, name: r.label }))
+  if (contact?.role && !roles.some((r) => r.id === contact.role!.id)) roles.push({ id: contact.role.id, name: `${contact.role.name} (disattivata)` })
   const [form, setForm] = useState({
     clientId: contact?.client?.id ?? clientId ?? '',
     firstName: contact?.firstName ?? '',

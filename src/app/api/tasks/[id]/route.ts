@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { planTaskDelete, logPlan } from '@/lib/deleteRules'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -200,14 +201,9 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
     return NextResponse.json({ error: 'Non hai i permessi per eliminare questo task' }, { status: 403 })
   }
 
-  if (existing._count.subtasks > 0) {
-    return NextResponse.json(
-      {
-        error: `Non puoi eliminare questo task: ha ${existing._count.subtasks} sotto-task (anche completati o annullati). Imposta lo stato del task su "Annullato" invece, per non perdere lo storico.`
-      },
-      { status: 409 }
-    )
-  }
+  // cosa fare dei sub-task lo decide la regola di cancellazione (Admin)
+  const plan = await planTaskDelete(session, params.id)
+  if (plan.error) return NextResponse.json({ error: plan.error }, { status: plan.status ?? 409 })
 
   await logActivity({
     entityType: 'task',
@@ -217,6 +213,13 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
     userId: (session.user as any).id
   })
 
-  await prisma.task.delete({ where: { id: params.id } })
+  await prisma.$transaction(
+    async (tx) => {
+      await plan.run(tx)
+      await tx.task.delete({ where: { id: params.id } })
+    },
+    { timeout: 30000 }
+  )
+  await logPlan(plan, (session.user as any).id)
   return NextResponse.json({ ok: true })
 }
