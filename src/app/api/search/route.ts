@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { labelOfItem } from '@/lib/valueLists'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -83,13 +84,13 @@ const ENTITIES: SearchableEntity[] = [
             }
           ]
         },
-        select: { id: true, firstName: true, lastName: true, client: { select: { name: true } }, role: { select: { name: true } } },
+        select: { id: true, firstName: true, lastName: true, client: { select: { name: true } }, role: { select: { code: true, labels: true } } },
         take: 6
       })
       return rows.map((r) => ({
         id: r.id,
         title: `${r.firstName} ${r.lastName}`,
-        subtitle: [r.role?.name, r.client?.name].filter(Boolean).join(' · ')
+        subtitle: [labelOfItem(r.role), r.client?.name].filter(Boolean).join(' · ')
       }))
     }
   },

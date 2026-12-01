@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isActiveItemCode } from '@/lib/valueLists'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -72,6 +73,7 @@ export async function POST(req: NextRequest) {
   const { name, description, industry, ownerId, status } = body
   const location = pickLocation(body)
   if (!name) return NextResponse.json({ error: 'Nome obbligatorio' }, { status: 400 })
+  if (industry && !(await isActiveItemCode('client_industry', String(industry)))) return NextResponse.json({ error: 'Settore non valido' }, { status: 400 })
 
   const alreadyExisted = !!(await prisma.client.findUnique({ where: { name } }))
 

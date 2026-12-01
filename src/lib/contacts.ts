@@ -1,11 +1,12 @@
 import { prisma } from './prisma'
+import { labelOfItem } from './valueLists'
 import { canCreate, canEditRecord, getUserId, scopeOf } from './permissions'
 import { validateTaxCode, normalizeTaxCode } from './taxCode'
 import { contactWhere, type Visibility } from './visibility'
 import type { ContactDTO } from '@/types'
 
 export const contactInclude = {
-  role: { select: { id: true, name: true } },
+  role: { select: { id: true, code: true, labels: true } },
   client: { select: { id: true, name: true, ownerId: true } }
 } as const
 
@@ -99,7 +100,7 @@ export function toContactDTO(c: any, session: any, vis: Visibility): ContactDTO 
     province: c.province ?? null,
     city: c.city ?? null,
     isPrimary: c.isPrimary,
-    role: c.role ? { id: c.role.id, name: c.role.name } : null,
+    role: c.role ? { id: c.role.id, name: labelOfItem(c.role) ?? c.role.code } : null,
     client: c.client ? { id: c.client.id, name: c.client.name } : null,
     createdById: c.createdById ?? null,
     createdAt: c.createdAt.toISOString(),

@@ -160,6 +160,7 @@ export default function OrgRolesSettings() {
                     {r.depth > 0 && <span className="text-slate-300 mr-1">└</span>}
                     {r.name}
                     {r.isDefault && <span className="ml-1.5 text-[10px] uppercase text-brand-600">predefinito</span>}
+                    {r.isProtected && <span className="ml-1.5 text-[10px] uppercase text-slate-400">protetto</span>}
                   </span>
                   <span className="text-xs text-slate-400 shrink-0">{r.users}</span>
                 </button>
@@ -228,12 +229,13 @@ export default function OrgRolesSettings() {
               <label className="text-xs font-medium text-slate-500">
                 Risponde a
                 <select
+                  disabled={!!sel.isProtected}
                   value={parentId}
                   onChange={(e) => {
                     setParentId(e.target.value)
                     mark()
                   }}
-                  className="w-full border border-slate-200 rounded-lg px-3 py-2 mt-1 text-sm text-slate-800 bg-white"
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 mt-1 text-sm text-slate-800 bg-white disabled:bg-slate-50"
                 >
                   <option value="">Nessuno (in cima)</option>
                   {roles
@@ -340,7 +342,7 @@ export default function OrgRolesSettings() {
                 {saving ? 'Salvataggio...' : 'Salva'}
               </button>}
               {saved && <span className="text-sm text-emerald-600">Salvato <CheckIcon /></span>}
-              {canDelete && (
+              {canDelete && !sel.isProtected && (
                 <button onClick={remove} className="ml-auto text-sm text-red-600 hover:underline">
                   Elimina ruolo
                 </button>

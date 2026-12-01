@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useValueList } from '@/lib/useValueList'
 import Link from 'next/link'
 import DataTable, { type Column } from './DataTable'
 import ContactFormModal from './ContactFormModal'
@@ -29,7 +30,8 @@ export default function ContactsView() {
   const [statusFilter, setStatusFilter] = useState('')
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
-  const [roleOptions, setRoleOptions] = useState<{ id: string; name: string }[]>([])
+  const { items: roleItems } = useValueList('contact_role')
+  const roleOptions = roleItems.map((r) => ({ id: r.id, name: r.label }))
   const [sortKey, setSortKey] = useState<SortKey>('name')
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc')
   const [page, setPage] = useState(1)
@@ -75,12 +77,6 @@ export default function ContactsView() {
     load()
   }, [load])
 
-  useEffect(() => {
-    fetch('/api/settings/contact-roles')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => d && setRoleOptions(d.roles ?? []))
-      .catch(() => {})
-  }, [])
 
   const roleNames = useMemo(() => Array.from(new Set(rows.map((r) => r.role?.name).filter(Boolean) as string[])).sort(), [rows])
 

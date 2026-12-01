@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isContactRoleItem } from '@/lib/valueLists'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -20,7 +21,7 @@ export async function POST(req: NextRequest) {
   const hasRole = body.roleId !== undefined
   const roleId: string | null = typeof body.roleId === 'string' && body.roleId ? body.roleId : null
   if (!wantsDelete && status === undefined && !hasRole) return NextResponse.json({ error: 'Nessuna azione richiesta' }, { status: 400 })
-  if (roleId && !(await prisma.contactRole.findUnique({ where: { id: roleId } }))) {
+  if (roleId && !(await isContactRoleItem(roleId))) {
     return NextResponse.json({ error: 'Ruolo del contatto non valido' }, { status: 400 })
   }
 

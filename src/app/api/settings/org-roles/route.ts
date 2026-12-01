@@ -20,6 +20,7 @@ export async function GET() {
     orgRoles: rows.map((r) => ({
       id: r.id,
       isDefault: r.id === defaultId,
+      isProtected: r.isProtected,
       name: r.name,
       description: r.description,
       parentId: r.parentId,
@@ -88,6 +89,10 @@ export async function PATCH(req: NextRequest) {
   }
   if (typeof body.description === 'string') data.description = body.description.trim().slice(0, 200) || null
   if (body.parentId !== undefined) {
+    // il ruolo Admin resta in cima all'albero
+    if (row.isProtected && typeof body.parentId === 'string' && body.parentId) {
+      return NextResponse.json({ error: 'Il ruolo Admin resta in cima: non può rispondere a nessuno' }, { status: 400 })
+    }
     const parentId = typeof body.parentId === 'string' && body.parentId ? body.parentId : null
     if (parentId) {
       const rows = await loadOrgRoleRows()
@@ -123,6 +128,7 @@ export async function DELETE(req: NextRequest) {
   const body = await req.json().catch(() => ({}))
   const row = await prisma.orgRole.findUnique({ where: { id: String(body.id || '') } })
   if (!row) return NextResponse.json({ error: 'Ruolo non trovato' }, { status: 404 })
+  if (row.isProtected) return NextResponse.json({ error: 'Il ruolo Admin non si può eliminare' }, { status: 400 })
   if ((await getDefaultOrgRoleId()) === row.id) {
     return NextResponse.json({ error: 'È il ruolo predefinito dei nuovi utenti: sceglierne un altro prima di eliminarlo' }, { status: 409 })
   }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { isContactRoleItem } from '@/lib/valueLists'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -41,7 +42,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const body = await req.json().catch(() => ({}))
   const parsed = parseContactBody(body, true)
   if (parsed.error) return NextResponse.json({ error: parsed.error }, { status: 400 })
-  if (parsed.data.roleId && !(await prisma.contactRole.findUnique({ where: { id: parsed.data.roleId } }))) {
+  if (parsed.data.roleId && !(await isContactRoleItem(parsed.data.roleId))) {
     return NextResponse.json({ error: 'Ruolo del contatto non valido' }, { status: 400 })
   }
   const location = pickLocation(body)

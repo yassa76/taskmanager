@@ -12,6 +12,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    id: '2026-11-30-liste-valori',
+    date: '2026-11-30',
+    title: 'Liste valori centrali per le tendine',
+    description: 'In Admin c\'è la nuova sezione "Liste valori": a sinistra le liste (Ruolo del contatto, Settore del cliente, o nuove), a destra le voci con codice, ordine, etichetta per ogni lingua, attiva/disattivata, ricerca e filtro. Una voce in uso non si elimina ma si disattiva. La stessa lista può servire più campi. Il ruolo Admin e il profilo Admin non si possono eliminare.',
+    tag: 'novità'
+  },
+  {
     id: '2026-11-30-percorso-record',
     date: '2026-11-30',
     title: 'Percorso dei record aperti in alto',
