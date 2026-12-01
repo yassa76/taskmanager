@@ -102,7 +102,8 @@ model Client {
   id          String    @id @default(cuid())
   name        String    @unique
   description String?
-  industry    String?   // "GPS" | "TMT" | "ER&I" | "FSI" | "CONS"
+  industryId  String?   // voce della lista "Settore del cliente" (client_industry)
+  industryItem ValueListItem? @relation("ClientIndustryItem", fields: [industryId], references: [id], onDelete: SetNull)
   status      String    @default("attivo") // "attivo" | "inattivo": se inattivo, non selezionabile per nuovi task
   address     String?   // via e numero civico
   country     String?   // codice ISO a 2 lettere: "IT" | "SA" | "AE" | "DE" (o altro se arriva dal geocoding)
@@ -141,6 +142,7 @@ model ValueListItem {
   createdAt DateTime             @default(now())
   labels    ValueListItemLabel[]
   contacts  Contact[]            @relation("ContactRoleItem") // campo "ruolo" del contatto
+  clients   Client[]             @relation("ClientIndustryItem") // campo "settore" del cliente
 
   @@unique([listId, code])
   @@index([listId, position])
